@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MockMatch – Milestone 1</title>
+<style>
+  @page { size: letter; margin: 0.7in 0.75in; }
+  @page wide { size: letter landscape; margin: 0.45in; }
+  :root { --ink:#1d2330; --muted:#5b6475; --accent:#2f5d9e; --line:#d9dee7; --soft:#f5f7fa; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: var(--ink); background:#fff;
+          font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4px; color: var(--accent); }
+  h2 { font-size: 14pt; color: var(--accent); border-bottom: 2px solid var(--accent);
+        padding-bottom: 3px; margin: 22px 0 10px; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 6px 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: var(--soft);
+          padding: 0 3px; border-radius: 3px; }
+  pre.code { font-family: Menlo, Consolas, monospace; font-size: 8pt; line-height: 1.38;
+              background: #f6f8fb; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+              padding: 8px 10px; margin: 8px 0 4px; white-space: pre-wrap; break-inside: auto; }
+  pre.code code { background: none; padding: 0; font-size: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef2f8; }
+  table.roles { width: auto; min-width: 70%; }
+  table.roles td:first-child { white-space: nowrap; }
+  .meta td:first-child { width: 32%; font-weight: 600; background: #f7f9fc; }
+  .cover { border-bottom: 3px solid var(--accent); padding-bottom: 10px; margin-bottom: 8px; }
+  .subtitle { color: var(--muted); font-size: 11.5pt; }
+  .files { color: var(--muted); font-size: 9pt; margin: 2px 0 0; }
+  .wide { page: wide; break-before: page; }
+  .wide svg { width: 8.85in; height: auto; display: block; margin: 0 auto; }
+  .state svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+  .legend { font-size: 8.5pt; color: var(--muted); }
+  .pattern { break-inside: auto; }
+  .done { color: #2b7a3d; font-weight: 700; }
+  .tag { display:inline-block; font-size: 8pt; padding: 0 6px; border-radius: 8px;
+          background:#eef2f8; color: var(--accent); font-weight:600; }
+  ul { margin: 4px 0 6px 18px; padding: 0; }
+  li { margin: 2px 0; }
+</style></head>
+<body>
+
+<div class="cover">
+  <h1>MockMatch: Mock Interview Matching Platform</h1>
+  <div class="subtitle">CSYE 6300 Software Design Patterns · Final Project · Milestone 1</div>
+</div>
+
+<h2>1. Project Group</h2>
+<table class="meta">
+  <tr><td>Group number / name</td><td>Group [#]</td></tr>
+  <tr><td>Members</td><td>[Member 1], [Member 2], [Member 3], [Member 4]</td></tr>
+</table>
+
+<h2>2. Project Topic</h2>
+<table class="meta">
+  <tr><td>Project name</td><td><b>MockMatch</b></td></tr>
+  <tr><td>Topic</td><td>A peer mock-interview matching platform that pairs job candidates with experienced
+      engineers for coding, system-design and behavioral practice interviews.</td></tr>
+  <tr><td>Milestone 1 deliverable</td><td>Runnable Java command-line application (interactive menu + scripted demo)
+      implementing <b>5 design patterns</b>, with 27 passing JUnit tests.</td></tr>
+</table>
+
+<h2>3. Problem Statement</h2>
+<p>Candidates preparing for technical interviews benefit most from realistic practice with experienced engineers,
+but finding a suitable mock interviewer today relies on personal networks, social-media posts and long email threads.
+A good match depends on several factors at once: the interview type (coding, system design or behavioral), the
+skills being practised, the gap between the interviewer's seniority and the candidate's target level, and an
+overlapping time slot. Coordinating these manually leads to poor matches, double-booked calendars, and sessions that
+silently fall through when someone declines or cancels. MockMatch addresses this by letting candidates submit
+structured interview requests and letting interviewers publish their availability, then ranking eligible
+interviewers with a configurable matching policy. The platform also manages each session's full lifecycle (proposal,
+confirmation, interview, completion or cancellation) and keeps every participant's calendar and request status consistent.</p>
+
+<h2>4. UML Diagrams</h2>
+<p>The class diagram (next page, landscape) shows the high-level classes, their key attributes and operations, and
+their relationships. Classes are grouped by the design pattern they participate in (coloured regions). The lifecycle
+that the State pattern implements for <code>InterviewSession</code> is shown as a UML state diagram in section 5.5.</p>
+<p class="legend">Notation: solid line + hollow triangle = inheritance; dashed line + hollow triangle = interface
+realization; filled diamond = composition; hollow diamond = aggregation; open arrow = association / navigability;
+dashed open arrow = dependency; circle-plus = nested class. Enums (<code>Level</code>, <code>InterviewType</code>,
+<code>UserType</code>, <code>RequestStatus</code>, <code>SessionStatus</code>) are shown as attribute types.</p>
+<div class="wide">
+  <h3 style="margin:0 0 4px">Class diagram</h3>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1014" width="1280" height="1014">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#333" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#333" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#333" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="sarrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#333"/></marker>
+</defs>
+<rect width="1280" height="1014" fill="#fff"/>
+<rect x="10" y="163" width="280" height="233" rx="8" fill="#EAF2FB" stroke="#4A78B5" stroke-width="1.2" stroke-dasharray="6,3"/><text x="18" y="178" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#4A78B5">Factory Method pattern</text>
+<rect x="400" y="28" width="320" height="394" rx="8" fill="#FBF1E6" stroke="#B5732E" stroke-width="1.2" stroke-dasharray="6,3"/><text x="408" y="43" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#B5732E">Mediator pattern</text>
+<rect x="400" y="618" width="320" height="386" rx="8" fill="#EEF7EC" stroke="#4E8F45" stroke-width="1.2" stroke-dasharray="6,3"/><text x="408" y="633" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#4E8F45">Builder pattern</text>
+<rect x="750" y="28" width="500" height="203" rx="8" fill="#F3EEFA" stroke="#7A57B0" stroke-width="1.2" stroke-dasharray="6,3"/><text x="758" y="43" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#7A57B0">Strategy pattern</text>
+<rect x="750" y="288" width="520" height="510" rx="8" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.2" stroke-dasharray="6,3"/><text x="758" y="303" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#B04A5A">State pattern</text>
+<path d="M150.0,319.5 L150.0,299.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#tri)"/>
+<path d="M82.5,319.5 H217.5" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M82.5,319.5 V340" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M217.5,319.5 V340" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M215.0,185.0 L215.0,144.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="222" y="160" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">«uses»</text>
+<path d="M82.5,386.0 L82.5,435.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="88" y="412" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">«creates»</text>
+<path d="M217.5,386.0 L217.5,435.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="223" y="412" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">«creates»</text>
+<path d="M150.0,589.0 L150.0,563.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#tri)"/>
+<path d="M132.5,589.0 H329.0" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M132.5,589.0 V615" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M329.0,589.0 V615" stroke="#333" stroke-width="1.1" fill="none"/>
+<path d="M132.5,773.0 L132.5,860.0" fill="none" stroke="#333" stroke-width="1.1" marker-start="url(#fdiamond)" marker-end="url(#open)"/>
+<text x="139" y="848" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">openSlots, bookedSlots  0..*</text>
+<path d="M560.0,310.0 L560.0,234.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#tri)"/>
+<path d="M410.0,345.7 L330.0,345.7 L330.0,260.0 L280.0,260.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="290" y="255" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5">«uses»</text>
+<path d="M560.0,412.0 L560.0,470.0" fill="none" stroke="#333" stroke-width="1.1" marker-start="url(#fdiamond)" marker-end="url(#open)"/>
+<text x="566" y="458" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">repo  1</text>
+<path d="M710.0,330.0 L735.0,330.0 L735.0,140.0 L760.0,140.0" fill="none" stroke="#333" stroke-width="1.1" marker-start="url(#diamond)" marker-end="url(#open)"/>
+<text x="731" y="240" text-anchor="end" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5">strategy 1</text>
+<path d="M650.0,310.0 L650.0,256.0 L1175.0,256.0 L1175.0,310.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#tri)"/>
+<text x="1180" y="271" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5">«realizes»</text>
+<path d="M410.0,509.6 L280.0,509.6" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="300" y="503" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">users  *</text>
+<path d="M560.0,558.0 L560.0,640.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="566" y="628" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">requests  *</text>
+<path d="M710.0,514.0 L735.0,514.0 L735.0,470.0 L760.0,470.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="716" y="532" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5">sessions *</text>
+<path d="M410.0,659.0 L329.0,659.0 L329.0,661.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="326" y="677" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">candidate  1</text>
+<path d="M410.0,766.4 L300.0,766.4 L300.0,890.0 L245.0,890.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="306" y="884" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5">preferredSlots 1..*</text>
+<path d="M560.0,880.0 L560.0,798.0" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#nest)"/>
+<text x="566" y="868" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">builds</text>
+<path d="M910.0,148.5 L910.0,122.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#tri)"/>
+<path d="M835.0,148.5 H1160.0" stroke="#333" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M835.0,148.5 V175" stroke="#333" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M995.0,148.5 V175" stroke="#333" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M1160.0,148.5 V175" stroke="#333" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M1060.0,365.8 L1085.0,365.8" fill="none" stroke="#333" stroke-width="1.1" marker-end="url(#open)"/>
+<path d="M910.0,496.0 L895.0,640.0" fill="none" stroke="#333" stroke-width="1.1" marker-start="url(#diamond)" marker-end="url(#open)"/>
+<text x="918" y="620" text-anchor="start" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#222">state  1  (current)</text>
+<path d="M1055.0,697.0 L1030.0,697.0" fill="none" stroke="#333" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#tri)"/>
+<path d="M1055,610.0 V778.0" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<path d="M1055,610.0 H1080" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<path d="M1055,652.0 H1080" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<path d="M1055,694.0 H1080" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<path d="M1055,736.0 H1080" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<path d="M1055,778.0 H1080" stroke="#333" stroke-dasharray="5,4" fill="none"/>
+<rect x="20" y="30" width="260" height="114" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="150.0" y="43" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«record»</text>
+<text x="150.0" y="57" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">RegistrationForm</text>
+<line x1="20" y1="62" x2="280" y2="62" stroke="#333" stroke-width=".8"/>
+<text x="27" y="75" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">name, email : String</text>
+<text x="27" y="89" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">level : Level</text>
+<text x="27" y="103" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">skills : Set&lt;String&gt;</text>
+<text x="27" y="117" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">targetRole, company : String</text>
+<text x="27" y="131" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">yearsExperience : int</text>
+<line x1="20" y1="138" x2="280" y2="138" stroke="#333" stroke-width=".8"/>
+<rect x="20" y="185" width="260" height="114" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="150.0" y="198" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«abstract»</text>
+<text x="150.0" y="212" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">UserFactory</text>
+<line x1="20" y1="217" x2="280" y2="217" stroke="#333" stroke-width=".8"/>
+<text x="27" y="230" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5"># ids : IdGenerator</text>
+<line x1="20" y1="237" x2="280" y2="237" stroke="#333" stroke-width=".8"/>
+<text x="27" y="250" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ forType(type) : UserFactory</text>
+<text x="27" y="264" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ register(form) : User {final}</text>
+<text x="27" y="278" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-style="italic"># createUser(id, form) {abstract}</text>
+<text x="27" y="292" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-style="italic"># validateSpecific(form) {abstract}</text>
+<rect x="20" y="340" width="125" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="82.5" y="355" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">CandidateFactory</text>
+<line x1="20" y1="360" x2="145" y2="360" stroke="#333" stroke-width=".8"/>
+<line x1="20" y1="366" x2="145" y2="366" stroke="#333" stroke-width=".8"/>
+<text x="27" y="379" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5"># createUser()</text>
+<rect x="155" y="340" width="125" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="217.5" y="355" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InterviewerFactory</text>
+<line x1="155" y1="360" x2="280" y2="360" stroke="#333" stroke-width=".8"/>
+<line x1="155" y1="366" x2="280" y2="366" stroke="#333" stroke-width=".8"/>
+<text x="162" y="379" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5"># createUser()</text>
+<rect x="20" y="435" width="260" height="128" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="150.0" y="448" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«abstract»</text>
+<text x="150.0" y="462" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">User</text>
+<line x1="20" y1="467" x2="280" y2="467" stroke="#333" stroke-width=".8"/>
+<text x="27" y="480" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- id : String</text>
+<text x="27" y="494" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- name : String</text>
+<text x="27" y="508" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- email : String</text>
+<text x="27" y="522" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- level : Level</text>
+<text x="27" y="536" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- skills : Set&lt;String&gt;</text>
+<line x1="20" y1="543" x2="280" y2="543" stroke="#333" stroke-width=".8"/>
+<text x="27" y="556" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" font-style="italic">+ getType() : UserType {abstract}</text>
+<rect x="20" y="615" width="225" height="158" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="132.5" y="630" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">Interviewer</text>
+<line x1="20" y1="635" x2="245" y2="635" stroke="#333" stroke-width=".8"/>
+<text x="27" y="648" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- company : String</text>
+<text x="27" y="662" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- yearsExperience : int</text>
+<text x="27" y="676" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- supportedTypes : Set&lt;Type&gt;</text>
+<text x="27" y="690" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- openSlots : Set&lt;TimeSlot&gt;</text>
+<text x="27" y="704" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- bookedSlots : Set&lt;TimeSlot&gt;</text>
+<line x1="20" y1="711" x2="245" y2="711" stroke="#333" stroke-width=".8"/>
+<text x="27" y="724" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ supports(type) : boolean</text>
+<text x="27" y="738" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ isAvailable(slot) : boolean</text>
+<text x="27" y="752" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ reserve(slot)</text>
+<text x="27" y="766" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ release(slot)</text>
+<rect x="255" y="615" width="148" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="329.0" y="630" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">Candidate</text>
+<line x1="255" y1="635" x2="403" y2="635" stroke="#333" stroke-width=".8"/>
+<text x="262" y="648" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- targetRole : String</text>
+<line x1="255" y1="655" x2="403" y2="655" stroke="#333" stroke-width=".8"/>
+<rect x="20" y="860" width="225" height="86" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="132.5" y="873" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«value object»</text>
+<text x="132.5" y="887" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">TimeSlot</text>
+<line x1="20" y1="892" x2="245" y2="892" stroke="#333" stroke-width=".8"/>
+<text x="27" y="905" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- start : LocalDateTime</text>
+<text x="27" y="919" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- minutes : int</text>
+<line x1="20" y1="926" x2="245" y2="926" stroke="#333" stroke-width=".8"/>
+<text x="27" y="939" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ parse(text) : TimeSlot</text>
+<rect x="410" y="50" width="300" height="184" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="560.0" y="63" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«interface»</text>
+<text x="560.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">MatchmakingMediator</text>
+<line x1="410" y1="82" x2="710" y2="82" stroke="#333" stroke-width=".8"/>
+<line x1="410" y1="88" x2="710" y2="88" stroke="#333" stroke-width=".8"/>
+<text x="417" y="101" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ register(type, form) : User</text>
+<text x="417" y="115" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ addAvailability(id, slot)</text>
+<text x="417" y="129" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ newRequest(candidateId) : Builder</text>
+<text x="417" y="143" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ submitRequest(builder) : Request</text>
+<text x="417" y="157" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ setMatchingStrategy(strategy)</text>
+<text x="417" y="171" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ findMatches(reqId, n) : List&lt;Proposal&gt;</text>
+<text x="417" y="185" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ book(reqId, proposal) : Session</text>
+<text x="417" y="199" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ autoMatch(reqId) : Optional&lt;Session&gt;</text>
+<text x="417" y="213" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ confirm / decline / start(sessionId)</text>
+<text x="417" y="227" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ complete / cancel(sessionId)</text>
+<rect x="410" y="310" width="300" height="102" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="560.0" y="325" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InterviewMatchmaker</text>
+<line x1="410" y1="330" x2="710" y2="330" stroke="#333" stroke-width=".8"/>
+<text x="417" y="343" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- repo : PlatformRepository</text>
+<text x="417" y="357" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- ids : IdGenerator</text>
+<text x="417" y="371" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- strategy : MatchingStrategy</text>
+<line x1="410" y1="378" x2="710" y2="378" stroke="#333" stroke-width=".8"/>
+<text x="417" y="391" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- isEligible(request, interviewer)</text>
+<text x="417" y="405" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ onSessionStateChanged(s, from, to)</text>
+<rect x="410" y="470" width="300" height="88" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="560.0" y="485" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">PlatformRepository</text>
+<line x1="410" y1="490" x2="710" y2="490" stroke="#333" stroke-width=".8"/>
+<text x="417" y="503" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- users : Map&lt;String, User&gt;</text>
+<text x="417" y="517" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- requests : Map&lt;String, Request&gt;</text>
+<text x="417" y="531" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- sessions : Map&lt;String, Session&gt;</text>
+<line x1="410" y1="538" x2="710" y2="538" stroke="#333" stroke-width=".8"/>
+<text x="417" y="551" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ save(..) / user(id) / session(id)</text>
+<rect x="410" y="640" width="300" height="158" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="560.0" y="655" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InterviewRequest</text>
+<line x1="410" y1="660" x2="710" y2="660" stroke="#333" stroke-width=".8"/>
+<text x="417" y="673" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- id : String</text>
+<text x="417" y="687" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- candidate : Candidate</text>
+<text x="417" y="701" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- type : InterviewType</text>
+<text x="417" y="715" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- targetLevel : Level</text>
+<text x="417" y="729" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- requiredSkills : Set&lt;String&gt;</text>
+<text x="417" y="743" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- preferredSlots : SortedSet&lt;TimeSlot&gt;</text>
+<text x="417" y="757" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- status : RequestStatus</text>
+<line x1="410" y1="764" x2="710" y2="764" stroke="#333" stroke-width=".8"/>
+<text x="417" y="777" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ builder() : Builder</text>
+<text x="417" y="791" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ excludeInterviewer(id)</text>
+<rect x="410" y="880" width="300" height="114" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="560.0" y="893" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«nested static»</text>
+<text x="560.0" y="907" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InterviewRequest.Builder</text>
+<line x1="410" y1="912" x2="710" y2="912" stroke="#333" stroke-width=".8"/>
+<line x1="410" y1="918" x2="710" y2="918" stroke="#333" stroke-width=".8"/>
+<text x="417" y="931" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ candidate(c) / type(t) : Builder</text>
+<text x="417" y="945" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ targetLevel(l) / skill(s) : Builder</text>
+<text x="417" y="959" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ preferredSlot(slot) / notes(n) : Builder</text>
+<text x="417" y="973" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ validate() : Builder</text>
+<text x="417" y="987" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ build() : InterviewRequest</text>
+<rect x="760" y="50" width="300" height="72" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="910.0" y="63" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«interface»</text>
+<text x="910.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">MatchingStrategy</text>
+<line x1="760" y1="82" x2="1060" y2="82" stroke="#333" stroke-width=".8"/>
+<line x1="760" y1="88" x2="1060" y2="88" stroke="#333" stroke-width=".8"/>
+<text x="767" y="101" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ name() : String</text>
+<text x="767" y="115" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ score(request, interviewer, slot) : double</text>
+<rect x="760" y="175" width="150" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="835.0" y="190" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">BalancedStrategy</text>
+<line x1="760" y1="195" x2="910" y2="195" stroke="#333" stroke-width=".8"/>
+<line x1="760" y1="201" x2="910" y2="201" stroke="#333" stroke-width=".8"/>
+<text x="767" y="214" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ score(..)</text>
+<rect x="920" y="175" width="150" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="995.0" y="190" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">SkillFirstStrategy</text>
+<line x1="920" y1="195" x2="1070" y2="195" stroke="#333" stroke-width=".8"/>
+<line x1="920" y1="201" x2="1070" y2="201" stroke="#333" stroke-width=".8"/>
+<text x="927" y="214" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ score(..)</text>
+<rect x="1080" y="175" width="160" height="46" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1160.0" y="190" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">EarliestSlotStrategy</text>
+<line x1="1080" y1="195" x2="1240" y2="195" stroke="#333" stroke-width=".8"/>
+<line x1="1080" y1="201" x2="1240" y2="201" stroke="#333" stroke-width=".8"/>
+<text x="1087" y="214" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ score(..)</text>
+<rect x="760" y="310" width="300" height="186" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="910.0" y="325" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InterviewSession</text>
+<line x1="760" y1="330" x2="1060" y2="330" stroke="#333" stroke-width=".8"/>
+<text x="767" y="343" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- id : String</text>
+<text x="767" y="357" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- request : InterviewRequest</text>
+<text x="767" y="371" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- interviewer : Interviewer</text>
+<text x="767" y="385" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- slot : TimeSlot</text>
+<text x="767" y="399" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- matchScore : double</text>
+<text x="767" y="413" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- state : SessionState</text>
+<text x="767" y="427" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">- history : List&lt;Transition&gt;</text>
+<line x1="760" y1="434" x2="1060" y2="434" stroke="#333" stroke-width=".8"/>
+<text x="767" y="447" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ confirm() / decline(reason)</text>
+<text x="767" y="461" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ start() / complete()</text>
+<text x="767" y="475" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ cancel(reason)</text>
+<text x="767" y="489" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">~ transitionTo(next, note)</text>
+<rect x="1085" y="310" width="180" height="58" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1175.0" y="323" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«interface»</text>
+<text x="1175.0" y="337" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">SessionEventListener</text>
+<line x1="1085" y1="342" x2="1265" y2="342" stroke="#333" stroke-width=".8"/>
+<line x1="1085" y1="348" x2="1265" y2="348" stroke="#333" stroke-width=".8"/>
+<text x="1092" y="361" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ onSessionStateChanged()</text>
+<rect x="760" y="640" width="270" height="114" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="895.0" y="653" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#555">«interface»</text>
+<text x="895.0" y="667" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" font-style="italic">SessionState</text>
+<line x1="760" y1="672" x2="1030" y2="672" stroke="#333" stroke-width=".8"/>
+<line x1="760" y1="678" x2="1030" y2="678" stroke="#333" stroke-width=".8"/>
+<text x="767" y="691" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ status() : SessionStatus</text>
+<text x="767" y="705" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ confirm(s) / decline(s, reason)</text>
+<text x="767" y="719" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ start(s) / complete(s)</text>
+<text x="767" y="733" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">+ cancel(s, reason)</text>
+<text x="767" y="747" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5">  (defaults throw InvalidTransition)</text>
+<rect x="1080" y="600" width="180" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1170.0" y="615" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">PendingConfirmationState</text>
+<rect x="1080" y="642" width="180" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1170.0" y="657" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">ScheduledState</text>
+<rect x="1080" y="684" width="180" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1170.0" y="699" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">InProgressState</text>
+<rect x="1080" y="726" width="180" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1170.0" y="741" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">CompletedState</text>
+<rect x="1080" y="768" width="180" height="20" rx="3" fill="#fff" stroke="#333" stroke-width="1.1"/>
+<text x="1170.0" y="783" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">CancelledState</text>
+</svg>
+</div>
+
+<h2 style="break-before: page">5. Design Patterns Implemented in Milestone 1</h2>
+<p>Milestone 1 implements two creational patterns and three behavioral patterns. Together they form the core
+workflow: <b>register</b> (Factory Method) &rarr; <b>request</b> (Builder) &rarr; <b>rank</b> (Strategy) &rarr;
+<b>book and coordinate</b> (Mediator) &rarr; <b>run the session lifecycle</b> (State). Snippets are taken from the
+submitted source and lightly trimmed (marked <code>...</code>).</p>
+<table>
+  <thead><tr><th>Pattern</th><th>Category</th><th>Where</th><th>One-line purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Factory Method</td><td>Creational</td><td><code>factory.UserFactory</code></td><td>Shared registration algorithm; subclasses decide which User to create</td></tr>
+    <tr><td>Builder</td><td>Creational</td><td><code>model.InterviewRequest.Builder</code></td><td>Readable, validated construction of requests with many optional fields</td></tr>
+    <tr><td>Strategy</td><td>Behavioral</td><td><code>matching.*Strategy</code></td><td>Interchangeable match-ranking policies, selectable at runtime</td></tr>
+    <tr><td>Mediator</td><td>Behavioral</td><td><code>mediator.InterviewMatchmaker</code></td><td>Central coordination; users, requests and sessions never reference each other directly</td></tr>
+    <tr><td>State</td><td>Behavioral</td><td><code>session.*State</code></td><td>Session lifecycle with illegal transitions rejected by the state objects</td></tr>
+  </tbody>
+</table>
+
+<section class="pattern">
+  <h3>5.1 Factory Method (creational)</h3>
+  <p><b>Problem it solves here.</b> The platform has two kinds of users with different data and different validation rules. If the CLI or the mediator called <code>new Candidate(...)</code> / <code>new Interviewer(...)</code> directly, registration logic would be duplicated and every new user type would require edits in several places.</p>
+  <p><b>How we applied it.</b> <code>UserFactory.register()</code> is a fixed, <code>final</code> algorithm (validate common fields, run the type-specific hook, assign an id). The single step that varies, which concrete class to instantiate, is the abstract factory method <code>createUser()</code>, implemented by <code>CandidateFactory</code> and <code>InterviewerFactory</code>. Callers only ever receive a <code>User</code>. Adding an <code>Admin</code> user in Milestone 2 means adding one factory class.</p>
+  <table class="roles"><thead><tr><th>Pattern role</th><th>Our class</th></tr></thead><tbody><tr><td>Creator</td><td><code>UserFactory</code></td></tr><tr><td>Concrete creators</td><td><code>CandidateFactory, InterviewerFactory</code></td></tr><tr><td>Product</td><td><code>User</code></td></tr><tr><td>Concrete products</td><td><code>Candidate, Interviewer</code></td></tr></tbody></table>
+  <p class="files">Source: <code>com.mockmatch.factory</code></p>
+  
+  <pre class="code"><code>public abstract class UserFactory {
+    public static UserFactory forType(UserType type, IdGenerator ids) {
+        return switch (type) {
+            case CANDIDATE   -&gt; new CandidateFactory(ids);
+            case INTERVIEWER -&gt; new InterviewerFactory(ids);
+        };
+    }
+
+    /** Fixed registration algorithm shared by every user type. */
+    public final User register(RegistrationForm form) {
+        // ... validate name, email, level, skills (common rules) ...
+        validateSpecific(form);                       // hook
+        return createUser(ids.next(idPrefix()), form); // factory method
+    }
+
+    protected abstract User createUser(String id, RegistrationForm form);
+    protected abstract void validateSpecific(RegistrationForm form);
+    protected abstract String idPrefix();
+}
+
+public class InterviewerFactory extends UserFactory {
+    @Override
+    protected User createUser(String id, RegistrationForm f) {
+        return new Interviewer(id, f.name(), f.email(), f.level(), f.skills(),
+                f.company(), f.yearsExperience(), f.supportedTypes());
+    }
+    @Override
+    protected void validateSpecific(RegistrationForm f) {
+        if (f.yearsExperience() &lt; 1)
+            throw new IllegalArgumentException(&quot;Interviewers need at least 1 year of experience&quot;);
+    }
+    @Override protected String idPrefix() { return &quot;I&quot;; }
+}</code></pre>
+</section>
+<section class="pattern">
+  <h3>5.2 Builder (creational)</h3>
+  <p><b>Problem it solves here.</b> An interview request has two mandatory fields (candidate, interview type), at least one preferred slot, and several optional fields (target level, skills to practise, notes). A telescoping constructor would be unreadable, and setters would allow half-initialised, invalid requests to exist.</p>
+  <p><b>How we applied it.</b> <code>InterviewRequest</code> has a private constructor and a nested static <code>Builder</code> with a fluent API. <code>validate()</code> enforces the business rules once and <code>build()</code> is the only way to obtain an instance; omitted optional fields default to the candidate's own level and skills. The mediator validates <i>before</i> assigning an id, so a rejected request never consumes a request number.</p>
+  <table class="roles"><thead><tr><th>Pattern role</th><th>Our class</th></tr></thead><tbody><tr><td>Builder</td><td><code>InterviewRequest.Builder</code></td></tr><tr><td>Product</td><td><code>InterviewRequest</code></td></tr><tr><td>Director / client</td><td><code>InterviewMatchmaker.newRequest() / submitRequest(), Main, DemoScenario</code></td></tr></tbody></table>
+  <p class="files">Source: <code>com.mockmatch.model.InterviewRequest</code></p>
+  
+  <pre class="code"><code>// Client code (DemoScenario / CLI): readable, order-independent construction
+InterviewRequest request = mediator.submitRequest(
+        mediator.newRequest(&quot;C-001&quot;)                 // Builder pre-filled with the candidate
+                .type(InterviewType.CODING)
+                .skill(&quot;Java&quot;).skill(&quot;Algorithms&quot;)
+                .preferredSlot(TimeSlot.parse(&quot;2026-12-07 19:00&quot;))
+                .preferredSlot(TimeSlot.parse(&quot;2026-12-09 20:00&quot;))
+                .notes(&quot;Preparing for new-grad backend loops&quot;));
+
+// InterviewRequest.Builder
+public Builder validate() {
+    if (candidate == null)          throw new IllegalStateException(&quot;... needs a candidate&quot;);
+    if (type == null)               throw new IllegalStateException(&quot;... needs an interview type&quot;);
+    if (preferredSlots.isEmpty())   throw new IllegalStateException(&quot;... needs at least one slot&quot;);
+    return this;
+}
+
+public InterviewRequest build() {
+    validate();
+    return new InterviewRequest(this);   // private constructor: the only way in
+}
+
+private InterviewRequest(Builder b) {
+    // optional fields fall back to sensible defaults taken from the candidate
+    this.targetLevel    = b.targetLevel != null ? b.targetLevel : b.candidate.getLevel();
+    this.requiredSkills = b.requiredSkills.isEmpty() ? b.candidate.getSkills() : b.requiredSkills;
+    ...
+}</code></pre>
+</section>
+<section class="pattern">
+  <h3>5.3 Strategy (behavioral)</h3>
+  <p><b>Problem it solves here.</b> Different candidates want different things from a match: the best skill overlap, the soonest possible slot, or a balanced choice. Hard-coding one ranking formula (or a big <code>if/else</code> on a mode flag) inside the matching loop would make every new policy a risky edit to core logic.</p>
+  <p><b>How we applied it.</b> The mediator applies the <i>hard</i> eligibility rules itself (interview type supported, interviewer level &ge; target level, at least one shared skill, a common free slot, no double-booking, interviewer has not declined this request). It then delegates <i>ranking</i> to the current <code>MatchingStrategy</code>, which can be swapped at runtime (menu option 6). The sample run shows the same request producing three different winners under the three strategies.</p>
+  <table class="roles"><thead><tr><th>Pattern role</th><th>Our class</th></tr></thead><tbody><tr><td>Strategy</td><td><code>MatchingStrategy</code></td></tr><tr><td>Concrete strategies</td><td><code>BalancedStrategy, SkillFirstStrategy, EarliestSlotStrategy</code></td></tr><tr><td>Context</td><td><code>InterviewMatchmaker (field: strategy)</code></td></tr><tr><td>Shared helper</td><td><code>MatchMetrics</code></td></tr></tbody></table>
+  <p class="files">Source: <code>com.mockmatch.matching</code></p>
+  
+  <pre class="code"><code>public interface MatchingStrategy {
+    String name();
+    double score(InterviewRequest request, Interviewer interviewer, TimeSlot slot);
+}
+
+public class BalancedStrategy implements MatchingStrategy {      // default
+    public double score(InterviewRequest r, Interviewer i, TimeSlot slot) {
+        return 100 * (0.5 * MatchMetrics.skillCoverage(r, i)
+                    + 0.3 * MatchMetrics.levelFit(r, i)
+                    + 0.2 * MatchMetrics.earliness(r, slot));
+    }
+}
+
+public class SkillFirstStrategy implements MatchingStrategy {
+    public double score(InterviewRequest r, Interviewer i, TimeSlot slot) {
+        return 100 * MatchMetrics.skillCoverage(r, i) + MatchMetrics.earliness(r, slot);
+    }
+}
+
+// Context (inside the mediator): the workflow never changes, only the policy does
+mediator.setMatchingStrategy(new EarliestSlotStrategy());
+... .map(slot -&gt; new MatchProposal(interviewer, slot,
+                     strategy.score(request, interviewer, slot), ...))</code></pre>
+</section>
+<section class="pattern">
+  <h3>5.4 Mediator (behavioral)</h3>
+  <p><b>Problem it solves here.</b> Booking an interview touches many objects: the interviewer's calendar, the candidate's other sessions, the request status, and the session itself. If these objects called each other directly (e.g. a session freeing an interviewer's slot, or a candidate checking interviewers' calendars), the model would become a tangle of many-to-many dependencies.</p>
+  <p><b>How we applied it.</b> <code>InterviewMatchmaker</code> is the single hub. All user actions (register, add availability, submit request, find/book match, confirm, decline, start, complete, cancel) go through the <code>MatchmakingMediator</code> interface. Sessions report state changes back to the mediator through <code>SessionEventListener</code>, and the mediator reacts: on cancellation it releases the slot and reopens the request; on completion it marks the request fulfilled; on decline it excludes that interviewer from future proposals. The mediator also enforces authorisation (only the assigned interviewer may confirm; only participants may cancel).</p>
+  <table class="roles"><thead><tr><th>Pattern role</th><th>Our class</th></tr></thead><tbody><tr><td>Mediator</td><td><code>MatchmakingMediator</code></td></tr><tr><td>Concrete mediator</td><td><code>InterviewMatchmaker</code></td></tr><tr><td>Colleagues</td><td><code>Candidate, Interviewer, InterviewRequest, InterviewSession</code></td></tr><tr><td>Colleague-to-mediator channel</td><td><code>SessionEventListener</code></td></tr></tbody></table>
+  <p class="files">Source: <code>com.mockmatch.mediator</code></p>
+  
+  <pre class="code"><code>public class InterviewMatchmaker implements MatchmakingMediator, SessionEventListener {
+
+    public InterviewSession book(String requestId, MatchProposal proposal) {
+        InterviewRequest request = repo.request(requestId);
+        // coordination rules live here, not in Candidate / Interviewer / Session
+        if (activeSlotsOf(request.getCandidate()).contains(proposal.slot()))
+            throw new IllegalStateException(&quot;candidate is already booked at &quot; + proposal.slot());
+        proposal.interviewer().reserve(proposal.slot());
+        InterviewSession session = new InterviewSession(ids.next(&quot;S&quot;), request,
+                proposal.interviewer(), proposal.slot(), proposal.score(),
+                this);                                    // mediator listens to the session
+        request.setStatus(RequestStatus.MATCHED);
+        repo.save(session);
+        return session;
+    }
+
+    public void decline(String sessionId, String interviewerId, String reason) {
+        InterviewSession s = repo.session(sessionId);
+        requireInterviewer(s, interviewerId);
+        s.decline(reason);
+        s.getRequest().excludeInterviewer(s.getInterviewer().getId()); // never re-propose
+    }
+
+    /** Colleagues (sessions) report changes; the mediator updates everyone else. */
+    @Override
+    public void onSessionStateChanged(InterviewSession s, SessionStatus from, SessionStatus to) {
+        switch (to) {
+            case CANCELLED -&gt; {
+                s.getInterviewer().release(s.getSlot());       // slot back on the calendar
+                s.getRequest().setStatus(RequestStatus.OPEN);  // can be re-matched
+            }
+            case COMPLETED -&gt; s.getRequest().setStatus(RequestStatus.FULFILLED);
+            default -&gt; { }
+        }
+    }
+}</code></pre>
+</section>
+<section class="pattern">
+  <h3>5.5 State (behavioral)</h3>
+  <p><b>Problem it solves here.</b> A session's allowed actions depend on its stage: a pending session can be confirmed or declined, a scheduled one can be started or cancelled, an in-progress one can only be completed, and completed / cancelled sessions are final. Encoding this with a status enum and <code>switch</code> statements in every method is error-prone and grows with each new state.</p>
+  <p><b>How we applied it.</b> Each stage is its own class implementing <code>SessionState</code>. The interface's default methods throw <code>InvalidTransitionException</code>, so each state overrides <i>only</i> the transitions it allows. <code>InterviewSession</code> (the context) delegates every action to its current state, records an audit trail of transitions, and notifies the mediator. The state diagram below shows the complete lifecycle.</p>
+  <table class="roles"><thead><tr><th>Pattern role</th><th>Our class</th></tr></thead><tbody><tr><td>State</td><td><code>SessionState</code></td></tr><tr><td>Concrete states</td><td><code>PendingConfirmationState, ScheduledState, InProgressState, CompletedState, CancelledState</code></td></tr><tr><td>Context</td><td><code>InterviewSession</code></td></tr></tbody></table>
+  <p class="files">Source: <code>com.mockmatch.session</code></p>
+  <div class="state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#333" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#333" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#333" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#333" stroke-width="1.1"/></marker>
+<marker id="sarrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#333"/></marker>
+</defs>
+<rect width="1000" height="250" fill="#fff"/>
+<rect x="90" y="50" width="190" height="44" rx="20" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.4"/>
+<text x="185.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">PENDING_CONFIRMATION</text>
+<rect x="360" y="50" width="130" height="44" rx="20" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.4"/>
+<text x="425.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">SCHEDULED</text>
+<rect x="570" y="50" width="130" height="44" rx="20" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.4"/>
+<text x="635.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">IN_PROGRESS</text>
+<rect x="780" y="50" width="130" height="44" rx="20" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.4"/>
+<text x="845.0" y="77" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">COMPLETED</text>
+<rect x="360" y="175" width="130" height="44" rx="20" fill="#FBEDEF" stroke="#B04A5A" stroke-width="1.4"/>
+<text x="425.0" y="202" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700">CANCELLED</text>
+<circle cx="35" cy="72.0" r="8" fill="#333"/>
+<path d="M43,72.0 L90,72.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="66" y="64.0" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">book()</text>
+<circle cx="960" cy="72.0" r="10" fill="#fff" stroke="#333" stroke-width="1.4"/><circle cx="960" cy="72.0" r="6" fill="#333"/>
+<circle cx="560" cy="197.0" r="10" fill="#fff" stroke="#333" stroke-width="1.4"/><circle cx="560" cy="197.0" r="6" fill="#333"/>
+<path d="M280,72.0 L360,72.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="320" y="64.0" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">confirm()</text>
+<path d="M490,72.0 L570,72.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="530" y="64.0" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">start()</text>
+<path d="M700,72.0 L780,72.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="740" y="64.0" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">complete()</text>
+<path d="M910,72.0 L950,72.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<path d="M185,94 L185,197 L360,197" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="192" y="150" text-anchor="start" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">decline() / cancel()</text>
+<path d="M425,94 L425,175" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="432" y="140" text-anchor="start" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11">cancel()</text>
+<path d="M490,197.0 L550,197.0" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#sarrow)"/>
+<text x="575" y="205" font-family="'Helvetica Neue', Arial, sans-serif" font-size="11" fill="#555">mediator releases the slot and reopens the request</text>
+<text x="790" y="118" font-family="'Helvetica Neue', Arial, sans-serif" font-size="11" fill="#555">request -&gt; FULFILLED</text>
+<text x="600" y="118" font-family="'Helvetica Neue', Arial, sans-serif" font-size="11" fill="#555">cancel() not allowed</text>
+</svg></div>
+  <pre class="code"><code>public interface SessionState {
+    SessionStatus status();
+
+    // Every action is illegal unless a concrete state overrides it.
+    default void confirm(InterviewSession s) {
+        throw new InvalidTransitionException(status(), &quot;confirm&quot;);
+    }
+    default void start(InterviewSession s) {
+        throw new InvalidTransitionException(status(), &quot;start&quot;);
+    }
+    // ... decline(), complete() and cancel() have the same shape
+}
+
+public class ScheduledState implements SessionState {
+    public SessionStatus status() { return SessionStatus.SCHEDULED; }
+
+    public void start(InterviewSession s) {
+        s.transitionTo(new InProgressState(), &quot;Interview started&quot;);
+    }
+    public void cancel(InterviewSession s, String reason) {
+        s.transitionTo(new CancelledState(), &quot;Cancelled: &quot; + reason);
+    }
+    // confirm(), decline(), complete() are not legal here -&gt; inherited defaults throw
+}
+
+public class InterviewSession {                       // the Context
+    private SessionState state = new PendingConfirmationState();
+
+    public void start()    { state.start(this); }
+    public void complete() { state.complete(this); }
+    ...
+    void transitionTo(SessionState next, String note) {
+        SessionStatus from = state.status();
+        state = next;
+        history.add(new Transition(from, next.status(), note, LocalDateTime.now()));
+        listener.onSessionStateChanged(this, from, next.status()); // tell the mediator
+    }
+}</code></pre>
+</section>
+
+<h3>5.6 Sample run (excerpt of <code>./run.sh --demo</code>)</h3>
+<pre class="code"><code>$ ./run.sh --demo
+=== 3. STRATEGY - same request, three ranking policies ===
+  Strategy &#x27;skill-first&#x27; (Best skill coverage wins; earliest slot breaks ties)
+     100.3  I-004 Wei Zhang      @ 2026-12-09 20:00 (60m)  shared=[algorithms, java]
+     51.0   I-001 Priya Raman    @ 2026-12-07 19:00 (60m)  shared=[java]
+  Strategy &#x27;earliest-slot&#x27; (Earliest preferred slot wins; skill coverage breaks ties)
+     100.5  I-001 Priya Raman    @ 2026-12-07 19:00 (60m)  shared=[java]
+     100.5  I-002 Marcus Lee     @ 2026-12-07 19:00 (60m)  shared=[algorithms]
+  Strategy &#x27;balanced&#x27; (50% skills, 30% level fit, 20% slot preference)
+     75.0   I-002 Marcus Lee     @ 2026-12-07 19:00 (60m)  shared=[algorithms]
+     73.2   I-004 Wei Zhang      @ 2026-12-09 20:00 (60m)  shared=[algorithms, java]
+
+=== 4. MEDIATOR - booking the balanced winner ===
+  Marcus Lee open slots before: [2026-12-07 19:00 (60m), 2026-12-10 18:00 (60m)]
+  Booked S-001 PENDING_CONFIRMATION CODING: Alex Chen &lt;-&gt; Marcus Lee @ 2026-12-07 19:00
+  Marcus Lee open slots after:  [2026-12-10 18:00 (60m)]  booked: [2026-12-07 19:00 (60m)]
+
+=== 5. STATE - session lifecycle ===
+  After confirm: SCHEDULED
+  Illegal action rejected by ScheduledState: Cannot complete a session that is SCHEDULED
+     NEW -&gt; PENDING_CONFIRMATION : Match proposed
+     PENDING_CONFIRMATION -&gt; SCHEDULED : Interviewer confirmed
+     SCHEDULED -&gt; IN_PROGRESS : Interview started
+     IN_PROGRESS -&gt; COMPLETED : Interview completed
+  Request status is now FULFILLED</code></pre>
+
+<h2>6. Tech Stack</h2>
+<table>
+  <thead><tr><th>Area</th><th>Milestone 1</th><th>Planned for Milestone 2</th></tr></thead>
+  <tbody>
+    <tr><td>Language</td><td>Java 17 (compiled with <code>--release 17</code>; tested on JDK 25)</td><td>Java 17</td></tr>
+    <tr><td>Build</td><td>Maven 3.9 (<code>pom.xml</code>); <code>run.sh</code> builds with plain <code>javac</code> (no Maven needed)</td><td>Maven</td></tr>
+    <tr><td>Testing</td><td>JUnit 5.11: 27 tests, one test class per pattern</td><td>JUnit 5 + additional integration tests</td></tr>
+    <tr><td>User interface</td><td>Interactive command-line menu + scripted demo (<code>--demo</code>)</td><td>REST API (Spring Boot 3) with a lightweight web front end</td></tr>
+    <tr><td>Persistence</td><td>In-memory <code>PlatformRepository</code></td><td>JSON-file / H2 database repository behind the same interface</td></tr>
+    <tr><td>Tooling</td><td>Git + GitHub, Python script for UML (SVG) generation</td><td>Same</td></tr>
+  </tbody>
+</table>
+<p>The application has no runtime dependencies and needs no network, database or API keys. Build and run steps are
+in <code>README.md</code>.</p>
+
+<h2>7. Functionalities Implemented in Milestone 1</h2>
+<table>
+  <thead><tr><th style="width:28%">Feature</th><th>Details</th><th style="width:15%">Pattern</th></tr></thead>
+  <tbody>
+    <tr><td>User registration</td><td>Register candidates (target role) and interviewers (company, experience, supported interview types) with validation: valid email, unique email, at least one skill, interviewers need &ge; 1 year of experience.</td><td>Factory Method</td></tr>
+    <tr><td>Interviewer availability</td><td>Interviewers publish 60-minute time slots; booked slots are tracked separately and cannot be re-added.</td><td>-</td></tr>
+    <tr><td>Interview requests</td><td>Candidates create CODING / SYSTEM_DESIGN / BEHAVIORAL requests with target level, skills, preferred slots and notes; sensible defaults; duplicate open requests of the same type are rejected.</td><td>Builder</td></tr>
+    <tr><td>Eligibility filtering</td><td>Interview type supported, interviewer level &ge; target level, at least one shared skill, common free slot, no candidate double-booking, interviewers who declined are excluded.</td><td>Mediator</td></tr>
+    <tr><td>Ranked matching</td><td>Top-N proposals (one per interviewer, with that interviewer's best slot) ranked by the selected policy: balanced, skill-first, or earliest-slot. Policy switchable at runtime.</td><td>Strategy</td></tr>
+    <tr><td>Booking and auto-match</td><td>Book a chosen proposal or auto-book the best one; the slot is reserved and the request becomes MATCHED.</td><td>Mediator</td></tr>
+    <tr><td>Session lifecycle</td><td>Confirm / decline (interviewer only), start, complete, cancel (participants only); illegal transitions rejected with a clear message; full transition history with timestamps.</td><td>State</td></tr>
+    <tr><td>Consistency on change</td><td>Cancel/decline releases the interviewer's slot and reopens the request; completion marks the request FULFILLED.</td><td>Mediator + State</td></tr>
+    <tr><td>CLI and demo</td><td>10-option interactive menu with sample data, plus a scripted walkthrough of every feature (<code>--demo</code>).</td><td>-</td></tr>
+    <tr><td>Automated tests</td><td>27 JUnit 5 tests covering every pattern and the coordination rules (all passing).</td><td>-</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Functionalities Planned for Milestone 2</h2>
+<table>
+  <thead><tr><th style="width:28%">Feature</th><th>Details</th><th style="width:18%">Planned pattern</th></tr></thead>
+  <tbody>
+    <tr><td>Notifications and reminders</td><td>Candidates and interviewers subscribe to session events (proposed, confirmed, cancelled, 24-hour reminder) through pluggable channels (console, email stub, in-app inbox).</td><td>Observer</td></tr>
+    <tr><td>Reschedule and undo</td><td>Book / reschedule / cancel encapsulated as command objects with an undo history ("undo last cancellation").</td><td>Command</td></tr>
+    <tr><td>Interview feedback and ratings</td><td>Post-interview feedback forms that share a common flow but differ per interview type (coding rubric vs. system-design rubric vs. behavioral STAR rubric); ratings feed a new rating-aware matching strategy.</td><td>Template Method (+ Strategy)</td></tr>
+    <tr><td>Request validation pipeline</td><td>Configurable checks before a request is accepted: profile completeness, weekly request limit, no-show history, blocked users.</td><td>Chain of Responsibility</td></tr>
+    <tr><td>External integrations</td><td>Export sessions to calendar (.ics) and an AI interview-question generator behind a common interface, with an offline stub so the app still runs without API keys.</td><td>Adapter</td></tr>
+    <tr><td>Persistence</td><td>Save and load users, requests and sessions (JSON file or H2) behind the existing repository interface.</td><td>Repository</td></tr>
+    <tr><td>Web interface and reports</td><td>Spring Boot REST endpoints + simple web UI; statistics per interviewer (sessions completed, average rating, cancellation rate).</td><td>Facade</td></tr>
+  </tbody>
+</table>
+
+<h2 style="break-before: auto">9. Team Contributions</h2>
+<table style="break-inside: avoid">
+  <thead><tr><th style="width:24%">Member name</th><th>Contribution</th></tr></thead>
+  <tbody><tr><td>[Member 1]</td><td>Factory Method (UserFactory hierarchy) and Builder (InterviewRequest.Builder); domain model (User, Candidate, Interviewer, TimeSlot); UserFactoryTest, InterviewRequestBuilderTest.</td></tr><tr><td>[Member 2]</td><td>Strategy pattern: MatchingStrategy, MatchMetrics and the three strategies; eligibility rules; MatchingStrategyTest.</td></tr><tr><td>[Member 3]</td><td>Mediator pattern: MatchmakingMediator / InterviewMatchmaker, PlatformRepository; command-line interface (Main) and demo data; MatchmakingMediatorTest.</td></tr><tr><td>[Member 4]</td><td>State pattern: InterviewSession and the five session states; SessionStateTest; UML class and state diagrams, README and this document.</td></tr></tbody>
+</table>
+
+</body></html>

@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import Notice from '../components/Notice.jsx';
+import TopicPicker from '../components/TopicPicker.jsx';
+import { formatRange } from '../format.js';
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function nextHourDefaults() {
+  const d = new Date();
+  d.setHours(d.getHours() + 1, 0, 0, 0);
+  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:00` };
+}
+
+/** One page for "what I want to practise", "what I can coach" and "when I'm free". */
+export default function ProfilePage() {
+  const { user, setUser } = useAuth();
+  const [wants, setWants] = useState(user.wantsToPractice);
+  const [coaches, setCoaches] = useState(user.canCoach);
+  const [slots, setSlots] = useState([]);
+  const [slotForm, setSlotForm] = useState(nextHourDefaults());
+  const [msg, setMsg] = useState({ kind: 'success', text: '' });
+
+  const loadSlots = () => api.slots().then(setSlots).catch((e) => setMsg({ kind: 'error', text: e.message }));
+  useEffect(() => {
+    loadSlots();
+  }, []);
+
+  const saveTopics = async () => {
+    try {
+      setUser(await api.updateProfile({ wantsToPractice: wants, canCoach: coaches }));
+      setMsg({ kind: 'success', text: 'Practice preferences saved.' });
+    } catch (e) {
+      setMsg({ kind: 'error', text: e.message });
+    }
+  };
+
+  const addSlot = async (e) => {
+    e.preventDefault();
+    const local = new Date(`${slotForm.date}T${slotForm.time}`);
+    try {
+      await api.addSlot(local.toISOString());
+      setMsg({ kind: 'success', text: 'Time slot added.' });
+      const next = new Date(local.getTime() + 60 * 60 * 1000);
+      setSlotForm({ ...slotForm, time: `${pad(next.getHours())}:${pad(next.getMinutes())}` });
+      loadSlots();
+    } catch (err) {
+      setMsg({ kind: 'error', text: err.message });
+    }
+  };
+
+  const removeSlot = async (id) => {
+    try {
+      await api.deleteSlot(id);
+      loadSlots();
+    } catch (e) {
+      setMsg({ kind: 'error', text: e.message });
+    }
+  };
+
+  const dirty = JSON.stringify([...wants].sort()) !== JSON.stringify([...user.wantsToPractice].sort())
+    || JSON.stringify([...coaches].sort()) !== JSON.stringify([...user.canCoach].sort());
+
+  return (
+    <div className="page">
+      <h1>My practice profile</h1>
+      <Notice kind={msg.kind} onClose={() => setMsg({ ...msg, text: '' })}>{msg.text}</Notice>
+
+      <section className="card">
+        <h2>What do you want to practise?</h2>
+        <div className="grid-2">
+          <div>
+            <h3>I want to practise</h3>
+            <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
+          </div>
+          <div>
+            <h3>I can be the interviewer for</h3>
+            <TopicPicker value={coaches} onChange={setCoaches} name="I can coach" />
+          </div>
+        </div>
+        <button className="btn primary" onClick={saveTopics} disabled={!dirty}>Save preferences</button>
+      </section>
+
+      <section className="card">
+        <h2>When are you free?</h2>
+        <p className="muted small">Each slot is a 60-minute session, shown in your local time ({user.timezone}).</p>
+        <form className="row" onSubmit={addSlot}>
+          <label>Date<input type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })} required /></label>
+          <label>Start time<input type="time" step="1800" value={slotForm.time} onChange={(e) => setSlotForm({ ...slotForm, time: e.target.value })} required /></label>
+          <button className="btn primary">Add slot</button>
+        </form>
+        {slots.length === 0 ? (
+          <p className="muted">No upcoming slots yet. Add a few so classmates can find you.</p>
+        ) : (
+          <ul className="slot-list">
+            {slots.map((s) => (
+              <li key={s.id}>
+                <span>{formatRange(s.start, s.end)}</span>
+                {s.booked ? <span className="badge status-confirmed">Booked</span>
+                  : <button className="btn ghost small" onClick={() => removeSlot(s.id)}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

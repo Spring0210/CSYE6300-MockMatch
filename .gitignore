@@ -1,5 +1,13 @@
-target/
-out/
-*.zip
 .DS_Store
 __pycache__/
+# backend
+backend/target/
+# frontend
+frontend/node_modules/
+frontend/dist/
+# IDE
+.idea/
+.vscode/
+*.iml
+# Office lock files
+~$*

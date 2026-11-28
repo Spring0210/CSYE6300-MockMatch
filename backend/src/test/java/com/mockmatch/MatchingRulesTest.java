@@ -1,0 +1,90 @@
+package com.mockmatch;
+
+import com.mockmatch.invitation.Invitation;
+import com.mockmatch.matching.Recommendation;
+import com.mockmatch.matching.ScheduleSnapshot;
+import com.mockmatch.matching.filter.EligibilityChain;
+import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.strategy.EarliestAvailableStrategy;
+import com.mockmatch.matching.strategy.MostCommonSlotsStrategy;
+import com.mockmatch.profile.AvailabilitySlot;
+import com.mockmatch.user.Topic;
+import com.mockmatch.user.User;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MatchingRulesTest {
+    private final Instant tonight = Instant.parse("2026-12-01T01:00:00Z");
+    private final Instant t19 = Instant.parse("2026-12-02T00:00:00Z");
+    private final Instant t20 = t19.plusSeconds(3600);
+    private final Instant t21 = t19.plusSeconds(7200);
+
+    private final User murphy = TestUsers.student(1, "Murphy", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
+    private final User ben = TestUsers.student(2, "Ben", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
+    private final User kevin = TestUsers.student(3, "Kevin", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
+    private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
+    private final EligibilityChain chain = new EligibilityChain();
+
+    private List<AvailabilitySlot> slots() {
+        List<AvailabilitySlot> s = new ArrayList<>();
+        for (Instant t : List.of(tonight, t19, t20, t21)) s.add(new AvailabilitySlot(murphy, t));
+        s.add(new AvailabilitySlot(ben, tonight));
+        for (Instant t : List.of(t19, t20, t21)) s.add(new AvailabilitySlot(kevin, t));
+        for (Instant t : List.of(tonight, t19)) s.add(new AvailabilitySlot(algoOnly, t));
+        return s;
+    }
+
+    private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
+        MatchContext ctx = new MatchContext(murphy, candidate, Topic.OOD, snapshot);
+        chain.isEligible(ctx);
+        return ctx;
+    }
+
+    @Test
+    void chainComputesCommonSlotsAndExplainsRejections() {
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
+        assertNull(run(ben, snap).rejection());
+        assertEquals(List.of(tonight), run(ben, snap).commonFreeSlots());
+        assertEquals(List.of(t19, t20, t21), run(kevin, snap).commonFreeSlots());
+        assertEquals("Ada cannot coach OOD", run(algoOnly, snap).rejection());
+        assertEquals("You cannot practise with yourself", run(murphy, snap).rejection());
+        assertEquals("Administrator accounts cannot take part in practice sessions",
+                run(TestUsers.admin(9), snap).rejection());
+    }
+
+    @Test
+    void confirmedSessionsRemoveBusySlots() {
+        Invitation kevinBusy = Invitation.builder().from(algoOnly).to(kevin).topic(Topic.OOD).startingAt(t19)
+                .createdAt(tonight.minusSeconds(86400)).build();
+        kevinBusy.accept(3L, tonight.minusSeconds(3600));
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of(kevinBusy));
+        assertEquals(List.of(t20, t21), run(kevin, snap).commonFreeSlots());
+    }
+
+    @Test
+    void noCommonSlotMeansRejected() {
+        ScheduleSnapshot snap = new ScheduleSnapshot(List.of(new AvailabilitySlot(murphy, tonight),
+                new AvailabilitySlot(kevin, t19)), List.of());
+        assertEquals("No common free time slot with Kevin", run(kevin, snap).rejection());
+    }
+
+    @Test
+    void switchingStrategyChangesTheTopRecommendation() {
+        Recommendation benRec = new Recommendation(2L, "Ben", "UTC", Set.of(Topic.OOD), Set.of(), List.of(tonight),
+                List.of(), tonight, 1, "");
+        Recommendation kevinRec = new Recommendation(3L, "Kevin", "UTC", Set.of(Topic.OOD), Set.of(),
+                List.of(t19, t20, t21), List.of(), t19, 3, "");
+        List<Recommendation> list = new ArrayList<>(List.of(kevinRec, benRec));
+
+        list.sort(new EarliestAvailableStrategy().comparator());
+        assertEquals("Ben", list.get(0).displayName());
+        list.sort(new MostCommonSlotsStrategy().comparator());
+        assertEquals("Kevin", list.get(0).displayName());
+    }
+}

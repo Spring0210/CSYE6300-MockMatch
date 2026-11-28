@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 559" width="790" height="559">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#000" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="solid" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#000"/></marker>
+</defs>
+<rect width="790" height="559" fill="#fff"/>
+<rect x="8" y="6" width="774" height="190" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="7,4"/><text x="16" y="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" font-style="italic">Builder</text>
+<rect x="8" y="236" width="614" height="311" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="7,4"/><text x="16" y="252" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" font-style="italic">Factory Method</text>
+<path d="M250.0,72.0 L300.0,72.0" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="275" y="66.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">uses</text>
+<path d="M550.0,83.9 L620.0,83.9" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="585" y="77.9" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«creates»</text>
+<path d="M185.0,377.0 L185.0,354.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#tri)"/>
+<path d="M117.5,377.0 H317.5" stroke="#000" stroke-width="1.1" fill="none"/>
+<path d="M117.5,377.0 V400" stroke="#000" stroke-width="1.1" fill="none"/>
+<path d="M317.5,377.0 V400" stroke="#000" stroke-width="1.1" fill="none"/>
+<path d="M350.0,307.0 L470.0,307.0" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="410" y="301.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«creates»</text>
+<path d="M117.5,500.0 L117.5,451.0" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="125.5" y="484" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11">uses</text>
+<path d="M317.5,500.0 L317.5,451.0" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="325.5" y="484" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11">uses</text>
+<rect x="20" y="40" width="230" height="64" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="135.0" y="55" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«director / client»</text>
+<text x="135.0" y="69" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">InvitationService</text>
+<line x1="20" y1="75" x2="250" y2="75" stroke="#000" stroke-width=".9"/>
+<line x1="20" y1="82" x2="250" y2="82" stroke="#000" stroke-width=".9"/>
+<text x="28" y="96" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ create(senderId, req)</text>
+<rect x="300" y="30" width="250" height="154" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="425.0" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«builder»</text>
+<text x="425.0" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Invitation.Builder</text>
+<line x1="300" y1="65" x2="550" y2="65" stroke="#000" stroke-width=".9"/>
+<line x1="300" y1="72" x2="550" y2="72" stroke="#000" stroke-width=".9"/>
+<text x="308" y="86" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ from(sender) : Builder</text>
+<text x="308" y="101" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ to(receiver) : Builder</text>
+<text x="308" y="116" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ topic(t) : Builder</text>
+<text x="308" y="131" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ startingAt(start) : Builder</text>
+<text x="308" y="146" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ message(m) : Builder</text>
+<text x="308" y="161" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ createdAt(now) : Builder</text>
+<text x="308" y="176" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ build() : Invitation</text>
+<rect x="620" y="70" width="150" height="64" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="695.0" y="85" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«product»</text>
+<text x="695.0" y="99" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Invitation</text>
+<line x1="620" y1="105" x2="770" y2="105" stroke="#000" stroke-width=".9"/>
+<line x1="620" y1="112" x2="770" y2="112" stroke="#000" stroke-width=".9"/>
+<text x="628" y="126" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- Invitation()</text>
+<rect x="20" y="260" width="330" height="94" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="185.0" y="275" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«abstract creator»</text>
+<text x="185.0" y="289" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" font-style="italic">AccountFactory</text>
+<line x1="20" y1="295" x2="350" y2="295" stroke="#000" stroke-width=".9"/>
+<line x1="20" y1="302" x2="350" y2="302" stroke="#000" stroke-width=".9"/>
+<text x="28" y="316" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ create(req : NewAccount) : User {final}</text>
+<text x="28" y="331" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" font-style="italic"># instantiate(...) : User {abstract}</text>
+<text x="28" y="346" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11"># applyDefaults(user, req)</text>
+<rect x="20" y="400" width="195" height="51" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="117.5" y="416" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">StudentAccountFactory</text>
+<line x1="20" y1="422" x2="215" y2="422" stroke="#000" stroke-width=".9"/>
+<line x1="20" y1="429" x2="215" y2="429" stroke="#000" stroke-width=".9"/>
+<text x="28" y="443" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11"># instantiate(...)</text>
+<rect x="225" y="400" width="185" height="51" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="317.5" y="416" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">AdminAccountFactory</text>
+<line x1="225" y1="422" x2="410" y2="422" stroke="#000" stroke-width=".9"/>
+<line x1="225" y1="429" x2="410" y2="429" stroke="#000" stroke-width=".9"/>
+<text x="233" y="443" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11"># instantiate(...)</text>
+<rect x="470" y="300" width="140" height="57" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="540.0" y="315" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«product»</text>
+<text x="540.0" y="329" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">User</text>
+<line x1="470" y1="335" x2="610" y2="335" stroke="#000" stroke-width=".9"/>
+<text x="478" y="349" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- role : Role</text>
+<rect x="20" y="500" width="390" height="35" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="215.0" y="515" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«clients»</text>
+<text x="215.0" y="529" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">AuthService, DemoDataSeeder</text>
+</svg>

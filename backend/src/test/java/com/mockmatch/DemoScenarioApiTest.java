@@ -1,0 +1,244 @@
+package com.mockmatch;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mockmatch.invitation.Invitation;
+import com.mockmatch.invitation.InvitationRepository;
+import com.mockmatch.invitation.InvitationService;
+import com.mockmatch.invitation.InvitationStatus;
+import com.mockmatch.user.Topic;
+import com.mockmatch.user.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** End-to-end API test of the team's acceptance scenario, on an in-memory H2 database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("h2")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+class DemoScenarioApiTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired InvitationRepository invitationRepo;
+    @Autowired UserRepository userRepo;
+    @Autowired InvitationService invitationService;
+    @Autowired TransactionTemplate tx;
+
+    // ------------------------------------------------------------------ helpers
+
+    private String login(String who) throws Exception {
+        return body(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("email", who + "@mockmatch.dev", "password", "password123"))))
+                .andExpect(status().isOk())).get("token").asText();
+    }
+
+    private JsonNode body(ResultActions r) throws Exception {
+        return json.readTree(r.andReturn().getResponse().getContentAsString());
+    }
+
+    private ResultActions get(String token, String url) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                .header("Authorization", "Bearer " + token));
+    }
+
+    private ResultActions send(String token, String method, String url, Object payload) throws Exception {
+        var req = request(org.springframework.http.HttpMethod.valueOf(method), url)
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
+        if (payload != null) {
+            req.content(json.writeValueAsString(payload));
+        }
+        return mvc.perform(req);
+    }
+
+    private JsonNode recommend(String token, String strategy) throws Exception {
+        return body(get(token, "/api/recommendations?topic=OOD&strategy=" + strategy).andExpect(status().isOk()));
+    }
+
+    private long userId(String name) {
+        return userRepo.findByEmailIgnoreCase(name + "@mockmatch.dev").orElseThrow().getId();
+    }
+
+    private JsonNode invite(String token, String receiver, String start) throws Exception {
+        return body(send(token, "POST", "/api/invitations",
+                Map.of("receiverId", userId(receiver), "topic", "OOD", "start", start, "message", "Let's practise OOD"))
+                .andExpect(status().isCreated()));
+    }
+
+    // ------------------------------------------------------------------ tests
+
+    @Test
+    void strategySwitchChangesTopPartner() throws Exception {
+        String murphy = login("murphy");
+        JsonNode earliest = recommend(murphy, "earliest");
+        assertEquals("Ben", earliest.get("partners").get(0).get("displayName").asText());
+        assertEquals(1, earliest.get("partners").get(0).get("commonSlotCount").asInt());
+        assertEquals(2, earliest.get("partners").size());
+
+        JsonNode most = recommend(murphy, "most-slots");
+        assertEquals("Kevin", most.get("partners").get(0).get("displayName").asText());
+        assertEquals(3, most.get("partners").get(0).get("commonSlotCount").asInt());
+    }
+
+    @Test
+    void benChangingAvailabilityIsReflectedInMurphysRecommendations() throws Exception {
+        String ben = login("ben");
+        JsonNode benSlots = body(get(ben, "/api/me/availability").andExpect(status().isOk()));
+        JsonNode murphyKevinSlot = recommend(login("murphy"), "most-slots").get("partners").get(0).get("commonSlots").get(1);
+        send(ben, "POST", "/api/me/availability", Map.of("start", murphyKevinSlot.asText())).andExpect(status().isCreated());
+        send(ben, "POST", "/api/me/availability", Map.of("start", murphyKevinSlot.asText())).andExpect(status().isConflict());
+
+        JsonNode after = recommend(login("murphy"), "earliest");
+        JsonNode benRec = after.get("partners").get(0);
+        assertEquals("Ben", benRec.get("displayName").asText());
+        assertEquals(2, benRec.get("commonSlotCount").asInt());
+
+        long tonightSlotId = benSlots.get(0).get("id").asLong();
+        send(ben, "DELETE", "/api/me/availability/" + tonightSlotId, null).andExpect(status().isNoContent());
+        assertEquals(1, recommend(login("murphy"), "earliest").get("partners").get(1).get("commonSlotCount").asInt());
+    }
+
+    @Test
+    void acceptDeclineAndMeetingLinkFlow() throws Exception {
+        String murphy = login("murphy");
+        JsonNode recs = recommend(murphy, "earliest").get("partners");
+        String tonight = recs.get(0).get("earliestSlot").asText();      // Ben
+        String tomorrow = recs.get(1).get("earliestSlot").asText();     // Kevin
+
+        long toBen = invite(murphy, "ben", tonight).get("id").asLong();
+        long toKevin = invite(murphy, "kevin", tomorrow).get("id").asLong();
+        send(murphy, "POST", "/api/invitations", Map.of("receiverId", userId("ben"), "topic", "OOD", "start", tonight))
+                .andExpect(status().isConflict()); // duplicate
+
+        String ben = login("ben");
+        JsonNode received = body(get(ben, "/api/invitations?box=received"));
+        assertEquals("PENDING", received.get(0).get("status").asText());
+        assertTrue(received.get(0).get("allowedActions").toString().contains("ACCEPT"));
+
+        send(murphy, "POST", "/api/invitations/" + toBen + "/accept", null).andExpect(status().isForbidden());
+        send(ben, "POST", "/api/invitations/" + toBen + "/accept", null).andExpect(status().isOk());
+        send(ben, "PUT", "/api/invitations/" + toBen + "/meeting-link", Map.of("meetingLink", "http://evil.example.com"))
+                .andExpect(status().isBadRequest());
+        send(ben, "PUT", "/api/invitations/" + toBen + "/meeting-link", Map.of("meetingLink", "https://zoom.us/j/123456"))
+                .andExpect(status().isOk());
+
+        JsonNode murphyView = body(get(murphy, "/api/invitations?box=sent"));
+        JsonNode benInvite = findById(murphyView, toBen);
+        assertEquals("CONFIRMED", benInvite.get("status").asText());
+        assertEquals("https://zoom.us/j/123456", benInvite.get("meetingLink").asText());
+
+        String kevin = login("kevin");
+        send(kevin, "POST", "/api/invitations/" + toKevin + "/decline", Map.of("reason", "exam tomorrow"))
+                .andExpect(status().isOk());
+        JsonNode kevinInvite = findById(body(get(murphy, "/api/invitations")), toKevin);
+        assertEquals("DECLINED", kevinInvite.get("status").asText());
+        assertEquals(0, kevinInvite.get("allowedActions").size());
+        send(kevin, "POST", "/api/invitations/" + toKevin + "/accept", null).andExpect(status().isConflict());
+        send(kevin, "PUT", "/api/invitations/" + toKevin + "/meeting-link", Map.of("meetingLink", "https://zoom.us/j/1"))
+                .andExpect(status().isConflict());
+
+        // The confirmed slot disappears from both people's free slots in recommendations.
+        assertEquals(1, recommend(murphy, "earliest").get("partners").size());
+    }
+
+    @Test
+    void acceptingCancelsOtherPendingInvitationsForTheSameSlot() throws Exception {
+        String murphy = login("murphy");
+        String tomorrow19 = recommend(murphy, "most-slots").get("partners").get(0).get("earliestSlot").asText();
+        // A second OOD coach who is also free at that slot.
+        String alice = body(mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("email", "alice@mockmatch.dev", "displayName", "Alice",
+                        "password", "password123", "wantsToPractice", new String[]{"ALGORITHM"},
+                        "canCoach", new String[]{"OOD"}))))
+                .andExpect(status().isCreated())).get("token").asText();
+        send(alice, "POST", "/api/me/availability", Map.of("start", tomorrow19)).andExpect(status().isCreated());
+
+        long toKevin = invite(murphy, "kevin", tomorrow19).get("id").asLong();
+        long toAlice = invite(murphy, "alice", tomorrow19).get("id").asLong();
+
+        send(login("kevin"), "POST", "/api/invitations/" + toKevin + "/accept", null).andExpect(status().isOk());
+        JsonNode aliceInvite = findById(body(get(alice, "/api/invitations")), toAlice);
+        assertEquals("CANCELLED", aliceInvite.get("status").asText());
+        assertEquals("Time slot taken by another confirmed session", aliceInvite.get("statusNote").asText());
+    }
+
+    @Test
+    void cannotConfirmTwoOverlappingSessions() throws Exception {
+        String murphy = login("murphy");
+        String tomorrow19 = recommend(murphy, "most-slots").get("partners").get(0).get("earliestSlot").asText();
+        long first = invite(murphy, "kevin", tomorrow19).get("id").asLong();
+
+        // Simulate a race: a second pending invitation for Kevin at the same time that was not auto-cancelled.
+        Long second = tx.execute(s -> {
+            Invitation existing = invitationRepo.findById(first).orElseThrow();
+            Invitation dup = Invitation.builder().from(userRepo.findById(userId("ben")).orElseThrow())
+                    .to(existing.getReceiver()).topic(Topic.OOD).startingAt(existing.getStartTime())
+                    .createdAt(Instant.now()).build();
+            return invitationRepo.save(dup).getId();
+        });
+        String kevin = login("kevin");
+        send(kevin, "POST", "/api/invitations/" + first + "/accept", null).andExpect(status().isOk());
+        // Accepting `first` auto-cancelled `second`; re-open it to force the conflict check.
+        tx.executeWithoutResult(s -> org.springframework.test.util.ReflectionTestUtils.setField(
+                invitationRepo.findById(second).orElseThrow(), "status", InvitationStatus.PENDING));
+        JsonNode err = body(send(kevin, "POST", "/api/invitations/" + second + "/accept", null)
+                .andExpect(status().isConflict()));
+        assertEquals("Kevin already has a confirmed session at this time", err.get("error").asText());
+    }
+
+    @Test
+    void timePassingExpiresAndCompletes() {
+        Long[] ids = tx.execute(s -> {
+            var murphy = userRepo.findById(userId("murphy")).orElseThrow();
+            var ben = userRepo.findById(userId("ben")).orElseThrow();
+            Instant past = Instant.now().minus(Duration.ofHours(3));
+            Invitation stalePending = Invitation.builder().from(murphy).to(ben).topic(Topic.OOD).startingAt(past)
+                    .createdAt(past.minus(Duration.ofDays(1))).build();
+            Invitation pastConfirmed = Invitation.builder().from(ben).to(murphy).topic(Topic.ALGORITHM)
+                    .startingAt(past).createdAt(past.minus(Duration.ofDays(1))).build();
+            pastConfirmed.accept(murphy.getId(), past.minus(Duration.ofHours(1)));
+            return new Long[]{invitationRepo.save(stalePending).getId(), invitationRepo.save(pastConfirmed).getId()};
+        });
+        assertEquals(2, invitationService.refreshTimeBasedStatuses());
+        assertEquals(InvitationStatus.EXPIRED, invitationRepo.findById(ids[0]).orElseThrow().getStatus());
+        assertEquals(InvitationStatus.COMPLETED, invitationRepo.findById(ids[1]).orElseThrow().getStatus());
+    }
+
+    @Test
+    void authAndAdminRules() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me"))
+                .andExpect(status().isUnauthorized());
+        get(login("murphy"), "/api/admin/users").andExpect(status().isForbidden());
+        JsonNode users = body(get(login("admin"), "/api/admin/users").andExpect(status().isOk()));
+        assertEquals(4, users.size());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"murphy@mockmatch.dev\",\"password\":\"wrong-password\"}"))
+                .andExpect(status().isUnauthorized());
+        get(login("admin"), "/api/recommendations?topic=OOD").andExpect(status().isForbidden());
+    }
+
+    private static JsonNode findById(JsonNode array, long id) {
+        for (JsonNode n : array) {
+            if (n.get("id").asLong() == id) {
+                return n;
+            }
+        }
+        throw new AssertionError("invitation " + id + " not in " + array);
+    }
+}

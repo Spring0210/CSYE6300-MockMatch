@@ -1,0 +1,15 @@
+# Optional: a MySQL 8 instance for people who do not have MySQL installed.
+#   docker compose up -d      then run the backend normally.
+# It listens on port 3306; stop any local MySQL first or change the port mapping and DB_PORT.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: mockmatch
+      MYSQL_DATABASE: mockmatch
+    ports:
+      - "3306:3306"
+    volumes:
+      - mockmatch-mysql:/var/lib/mysql
+volumes:
+  mockmatch-mysql:

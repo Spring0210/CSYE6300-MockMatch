@@ -42,7 +42,6 @@ function InviteDialog({ draft, onClose, onFinish }) {
       <form className="card dialog" onSubmit={sendInvite}>
         <h2 id="invite-title">Invite {draft.displayName}</h2>
         <p><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · {formatSlot(draft.start)} · 60 minutes</p>
-        <p className="muted small">You and {draft.displayName} will take turns interviewing each other.</p>
         <Notice>{error}</Notice>
         <label className="form">Message (optional)
           <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}

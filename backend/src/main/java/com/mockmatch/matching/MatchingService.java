@@ -110,12 +110,10 @@ public class MatchingService {
         result.sort(strategy.comparator());
 
         String hint = null;
-        if (me.getCanCoach().isEmpty()) {
-            hint = "Choose a topic you can coach on your profile so you can take turns interviewing.";
-        } else if (schedule.slotsOf(me.getId()).isEmpty()) {
+        if (schedule.slotsOf(me.getId()).isEmpty()) {
             hint = "Add some free time slots on your profile to get recommendations.";
         } else if (result.isEmpty()) {
-            hint = "No partner matches both your topics and a shared free hour yet. Check your topics and availability.";
+            hint = "No one shares a free hour with you for this topic or a coaching exchange yet.";
         }
         return new RecommendationResult(wanted, strategy.key(), strategies(), result, hint);
     }
@@ -132,9 +130,7 @@ public class MatchingService {
     }
 
     private static String reason(MatchContext ctx) {
-        String returnTopics = ctx.topicsToCoachInReturn().stream().map(Topic::name).collect(Collectors.joining(" or "));
         int count = ctx.commonFreeSlots().size();
-        return "Can coach you on " + ctx.topic() + " · You can coach them on " + returnTopics
-                + " · " + count + " common free slot" + (count == 1 ? "" : "s");
+        return ctx.topicMatchReason() + " · " + count + " common free slot" + (count == 1 ? "" : "s");
     }
 }

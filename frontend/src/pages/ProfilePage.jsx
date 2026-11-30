@@ -77,8 +77,8 @@ export default function ProfilePage() {
             <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
           </div>
           <div>
-            <h3>I can be the interviewer for</h3>
-            <TopicPicker value={coaches} onChange={setCoaches} name="I can coach" />
+            <h3>Topics I can help a partner practise (optional)</h3>
+            <TopicPicker value={coaches} onChange={setCoaches} name="Topics I can help a partner practise (optional)" />
           </div>
         </div>
         <button className="btn primary" onClick={saveTopics} disabled={!dirty}>Save preferences</button>

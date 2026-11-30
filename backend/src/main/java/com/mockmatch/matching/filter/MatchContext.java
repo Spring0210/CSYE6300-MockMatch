@@ -13,6 +13,7 @@ public final class MatchContext {
     private final User candidate;
     private final Topic topic;
     private final ScheduleSnapshot schedule;
+    private String topicMatchReason;
     private List<Instant> commonFreeSlots = List.of();
     private String rejection;
 
@@ -35,8 +36,12 @@ public final class MatchContext {
         return topic;
     }
 
-    public List<Topic> topicsToCoachInReturn() {
-        return candidate.getWantsToPractice().stream().filter(requester::canCoach).toList();
+    public String topicMatchReason() {
+        return topicMatchReason;
+    }
+
+    void setTopicMatchReason(String reason) {
+        this.topicMatchReason = reason;
     }
 
     public ScheduleSnapshot schedule() {

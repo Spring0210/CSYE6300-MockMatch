@@ -10,8 +10,7 @@ public class EligibilityChain {
     public EligibilityChain() {
         head = new NotSelfFilter();
         head.then(new StudentAccountFilter())
-                .then(new CanCoachTopicFilter())
-                .then(new ReciprocalTopicFilter())
+                .then(new TopicCompatibilityFilter())
                 .then(new CommonFreeSlotFilter());
     }
 

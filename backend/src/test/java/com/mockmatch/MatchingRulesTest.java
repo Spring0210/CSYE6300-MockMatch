@@ -28,7 +28,7 @@ class MatchingRulesTest {
     private final User murphy = TestUsers.student(1, "Murphy", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
     private final User ben = TestUsers.student(2, "Ben", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
     private final User kevin = TestUsers.student(3, "Kevin", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
-    private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
+    private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.ALGORITHM), Set.of(Topic.ALGORITHM));
     private final EligibilityChain chain = new EligibilityChain();
 
     private List<AvailabilitySlot> slots() {
@@ -52,25 +52,44 @@ class MatchingRulesTest {
         assertNull(run(ben, snap).rejection());
         assertEquals(List.of(tonight), run(ben, snap).commonFreeSlots());
         assertEquals(List.of(t19, t20, t21), run(kevin, snap).commonFreeSlots());
-        assertEquals("Ada cannot coach OOD", run(algoOnly, snap).rejection());
+        assertEquals("No shared practice topic or two-way coaching match with Ada", run(algoOnly, snap).rejection());
         assertEquals("You cannot practise with yourself", run(murphy, snap).rejection());
         assertEquals("Administrator accounts cannot take part in practice sessions",
                 run(TestUsers.admin(9), snap).rejection());
     }
 
     @Test
-    void bothStudentsMustBeAbleToCoachWhenTheySwapRoles() {
+    void differentPracticeTopicsRequireCoachingInBothDirections() {
         ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
-        ben.updateProfile(null, null, Set.of(Topic.OOD), null);
-        assertEquals("You cannot coach a topic Ben wants to practise", run(ben, snap).rejection());
-
-        ben.updateProfile(null, null, Set.of(Topic.OOD, Topic.ALGORITHM), null);
         MatchContext eligible = run(ben, snap);
         assertNull(eligible.rejection());
-        assertEquals(List.of(Topic.ALGORITHM), eligible.topicsToCoachInReturn());
+        assertEquals("Can coach you on OOD · You can coach them on ALGORITHM", eligible.topicMatchReason());
 
         murphy.updateProfile(null, null, null, Set.of());
         assertNotNull(run(ben, snap).rejection());
+    }
+
+    @Test
+    void sameTopicPeersWithoutCoachingSkillsStillNeedACommonFreeHour() {
+        murphy.updateProfile(null, null, null, Set.of());
+        ben.updateProfile(null, null, Set.of(Topic.OOD), Set.of());
+        MatchContext eligible = run(ben, new ScheduleSnapshot(slots(), List.of()));
+        assertNull(eligible.rejection());
+        assertEquals("Both want to practise OOD", eligible.topicMatchReason());
+        assertEquals(List.of(tonight), eligible.commonFreeSlots());
+
+        Invitation busy = Invitation.builder().from(kevin).to(ben).topic(Topic.ALGORITHM)
+                .startingAt(tonight).createdAt(tonight.minusSeconds(3600)).build();
+        busy.accept(ben.getId(), tonight.minusSeconds(1800));
+        assertEquals("No common free time slot with Ben", run(ben, new ScheduleSnapshot(slots(), List.of(busy))).rejection());
+    }
+
+    @Test
+    void sharedTopicReasonTakesPrecedenceWhenBothPathsApply() {
+        ben.updateProfile(null, null, Set.of(Topic.OOD, Topic.ALGORITHM), null);
+        MatchContext eligible = run(ben, new ScheduleSnapshot(slots(), List.of()));
+        assertNull(eligible.rejection());
+        assertEquals("Both want to practise OOD", eligible.topicMatchReason());
     }
 
     @Test

@@ -2,11 +2,10 @@
 
 CSYE 6300 Software Design Patterns, Group 11, final project, Milestone 1 MVP.
 
-MockMatch helps students looking for software-engineering jobs find a classmate for a 60-minute
-mock interview. Both students list the same free hour and can coach each other on a topic they
-want to practise. They take turns interviewing each other on **Algorithm** or **OOD**.
-The video call happens on Zoom,
-Google Meet or Microsoft Teams; the platform stores the meeting link.
+MockMatch helps students looking for software-engineering jobs book a 60-minute mock interview
+with a classmate. Students can practise **Algorithm** or **OOD** together when they share a free
+hour. They can choose the same topic or help each other with different topics. The invitation
+records the chosen topic and time. Participants can add a Zoom, Google Meet or Microsoft Teams link.
 
 | Layer | Tech |
 |-------|------|
@@ -97,11 +96,16 @@ H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
    at that time. Accepting also cancels the other pending invitations either person had for that
    time slot.
 
+To try a same-topic match, register two students who both want to practise OOD, leave their
+optional help topics empty, and give them the same future start time. Open *Find partners* as
+either student, select OOD and invite the other student for that hour.
+
 ## Features (Milestone 1)
 
 * Register / log in / log out (token auth, BCrypt passwords). Roles: user and administrator.
 * One profile page: *what I want to practise*, *what I can coach*, *when I'm free* (60-minute slots, stored in UTC, shown in local time).
-* Partner recommendations show what each person can coach and how many free hours they share.
+* Partner recommendations explain the shared practice topic or the topics each student can help
+  with, plus the number of common free slots.
   Changing the ranking reorders the same eligible partners.
 * Send an invitation for a common free slot, with an optional message.
 * Receiver accepts or declines; sender can withdraw; either participant can cancel a confirmed session before it starts.
@@ -128,7 +132,7 @@ H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
 |---------|-------|--------------|
 | **State** | `backend/.../invitation/state/` | One class per status. Each state allows only its own transitions and decides which buttons the UI shows (`allowedActions`). |
 | **Strategy** | `backend/.../matching/strategy/` | `EarliestAvailableStrategy` and `MostCommonSlotsStrategy` rank the same eligible partners differently; switchable at runtime. |
-| **Chain of Responsibility** | `backend/.../matching/filter/` | Checks that two distinct students can coach each other and share a future 60-minute slot free of confirmed bookings. Recommendations and new invitations use the same chain. |
+| **Chain of Responsibility** | `backend/.../matching/filter/` | Checks student eligibility, a shared practice topic or complementary help topics, and a common free hour. Recommendations and new invitations use the same chain. |
 | **Builder** | `Invitation.builder()` | The only way to create an invitation; sets the 60-minute end time and validates required fields. |
 | **Factory Method** | `backend/.../user/AccountFactory` | `StudentAccountFactory` (public sign-up) and `AdminAccountFactory` (seeded) share one account-creation algorithm. |
 

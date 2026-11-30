@@ -105,8 +105,8 @@ class DemoScenarioApiTest {
         assertTrue(ben.get("reason").asText().contains("OOD"));
         assertTrue(ben.get("reason").asText().contains("ALGORITHM"));
 
-        // Ben can still coach OOD, but Murphy can only coach Algorithm in return.
-        send(login("ben"), "PUT", "/api/me/profile", Map.of("wantsToPractice", List.of("OOD")))
+        // Ben now wants and offers only Algorithm, so neither route matches Murphy's OOD request.
+        send(login("ben"), "PUT", "/api/me/profile", Map.of("canCoach", List.of("ALGORITHM")))
                 .andExpect(status().isOk());
         for (String strategy : List.of("earliest", "most-slots")) {
             JsonNode partners = recommend(murphy, strategy).get("partners");
@@ -118,6 +118,26 @@ class DemoScenarioApiTest {
                 "topic", "OOD", "start", ben.get("commonSlots").get(0).asText()))
                 .andExpect(status().isConflict());
         assertEquals(0, body(get(murphy, "/api/invitations?box=sent").andExpect(status().isOk())).size());
+    }
+
+    @Test
+    void twoStudentsCanBookTheSameTopicWithoutOfferingToCoach() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        for (String participant : List.of(murphy, ben)) {
+            send(participant, "PUT", "/api/me/profile", Map.of("wantsToPractice", List.of("OOD"),
+                    "canCoach", List.of())).andExpect(status().isOk());
+        }
+        JsonNode partners = recommend(murphy, "earliest").get("partners");
+        assertEquals(1, partners.size());
+        JsonNode partner = partners.get(0);
+        assertEquals(userId("ben"), partner.get("partnerId").asLong());
+        assertEquals(userId("murphy"), recommend(ben, "most-slots").get("partners").get(0).get("partnerId").asLong());
+        JsonNode invitation = invite(murphy, "ben", partner.get("commonSlots").get(0).asText());
+        JsonNode confirmed = body(send(ben, "POST", "/api/invitations/" + invitation.get("id").asLong()
+                + "/accept", null).andExpect(status().isOk()));
+        assertEquals("CONFIRMED", confirmed.get("status").asText());
+        assertEquals("OOD", confirmed.get("topic").asText());
     }
 
     @Test

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Notice from '../components/Notice.jsx';
-import { TOPIC_LABEL, formatSlot } from '../format.js';
+import { TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
 
 function InviteDialog({ draft, onClose, onFinish }) {
   const dialog = useRef(null);
@@ -24,7 +24,7 @@ function InviteDialog({ draft, onClose, onFinish }) {
     setError('');
     try {
       await api.invite({ receiverId: draft.partnerId, topic: draft.topic, start: draft.start, message });
-      onFinish('success', `Invitation sent to ${draft.displayName} for ${formatSlot(draft.start)}.`);
+      onFinish('success', `Invitation sent to ${draft.displayName} for ${formatRange(draft.start)}.`);
     } catch (e) {
       if (e.status === 409) {
         onFinish('error', e.message);
@@ -41,7 +41,8 @@ function InviteDialog({ draft, onClose, onFinish }) {
       onClick={(e) => { if (e.target === e.currentTarget && !sending) onClose(); }}>
       <form className="card dialog" onSubmit={sendInvite}>
         <h2 id="invite-title">Invite {draft.displayName}</h2>
-        <p><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · {formatSlot(draft.start)} · 60 minutes</p>
+        <p><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · 60 minutes</p>
+        <p>{formatRange(draft.start)} ({browserTimeZone()})</p>
         <Notice>{error}</Notice>
         <label className="form">Message (optional)
           <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
@@ -119,6 +120,7 @@ export default function RecommendationsPage() {
         </Notice>
       )}
 
+      {data?.partners.length > 0 && <p className="muted small">Shared times in {browserTimeZone()}</p>}
       <ol className="partner-list">
         {data?.partners.map((p, i) => (
           <li key={p.partnerId} className="card partner">
@@ -126,16 +128,24 @@ export default function RecommendationsPage() {
               <span className="rank">#{i + 1}</span>
               <div>
                 <h2>{p.displayName}</h2>
-                <p className="muted small">{p.reason} · earliest {formatSlot(p.earliestSlot)}</p>
+                <p className="muted small">{p.reason} · earliest {formatRange(p.earliestSlot)}</p>
               </div>
             </div>
             <div className="slot-buttons">
               {p.commonSlots.map((s) => {
+                const received = p.receivedInvitations?.find((invitation) => invitation.start === s);
+                if (received) {
+                  return (
+                    <Link key={s} className="btn slot received-slot" to={`/sessions?invitation=${received.invitationId}`}>
+                      {formatRange(s)} <span>View received invitation</span>
+                    </Link>
+                  );
+                }
                 const invited = p.invitedSlots.includes(s);
                 return (
                   <button key={s} className="btn slot" disabled={invited}
                     onClick={() => setDraft({ partnerId: p.partnerId, displayName: p.displayName, topic: data.topic, start: s })}>
-                    {formatSlot(s)}{invited ? ' · invited' : ''}
+                    {formatRange(s)}{invited ? ' · invited' : ''}
                   </button>
                 );
               })}

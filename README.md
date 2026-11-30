@@ -94,8 +94,10 @@ H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
    decline. Murphy now sees Ben's session *Confirmed* with the link, and Kevin's *Declined* with no
    actions left.
 4. **Conflict rule.** Accepting an invitation fails if either person already has a confirmed session
-   at that time. Accepting also cancels the other pending invitations either person had for that
-   time slot.
+   at that time. Accepting also cancels overlapping pending invitations for either person.
+5. **Availability changes.** Send a new invitation, then remove its free slot from either
+   participant's profile. The pending invitation moves to history with an explanation. Opening
+   it from an older tab and trying to accept it returns a conflict.
 
 To try a BQ match, register two students who both want to practise Behavioral Questions, leave their
 optional help topics empty, and give them the same future start time. Open *Find partners* as
@@ -104,11 +106,15 @@ either student, select *Behavioral Questions (BQ)* and invite the other student 
 ## Features (Milestone 1)
 
 * Register / log in / log out (token auth, BCrypt passwords). Roles: user and administrator.
-* One profile page: *what I want to practise*, *what I can coach*, *when I'm free* (60-minute slots, stored in UTC, shown in local time).
+* One profile page: *what I want to practise*, *what I can coach*, *when I'm free*. Times are stored
+  in UTC and displayed in the browser's time zone.
 * Partner recommendations explain the shared practice topic or the topics each student can help
   with, plus the number of common free slots.
   Changing the ranking reorders the same eligible partners.
-* Send an invitation for a common free slot, with an optional message.
+* Send an invitation for a common free slot, with an optional message. If the other student has
+  already invited you for that hour, the recommendation links to the received invitation.
+* Removing a free slot cancels pending invitations at that start time. Accepting checks both
+  participants' current availability again.
 * Receiver accepts or declines; sender can withdraw; either participant can cancel a confirmed session before it starts.
 * Confirmed sessions: either participant adds or changes the meeting link (Zoom / Meet / Teams only).
 * Pending invitations expire at their start time; confirmed sessions complete at their end time.
@@ -123,7 +129,7 @@ either student, select *Behavioral Questions (BQ)* and invite the other student 
    │  │                          │
    │  │ decline (receiver)       │ cancel (either participant, before start)
    │  └──────────▶ DECLINED      └──────────▶ CANCELLED
-   │ withdraw (sender) / slot taken ────────▶ CANCELLED
+   │ withdraw (sender) / slot taken or removed ──▶ CANCELLED
    └ start time passes ─────────────────────▶ EXPIRED
 ```
 

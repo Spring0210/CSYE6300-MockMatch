@@ -131,9 +131,9 @@ class MatchingRulesTest {
     @Test
     void switchingStrategyChangesTheTopRecommendation() {
         Recommendation benRec = new Recommendation(2L, "Ben", "UTC", Set.of(Topic.OOD), Set.of(), List.of(tonight),
-                List.of(), tonight, 1, "");
+                List.of(), tonight, 1, "", List.of());
         Recommendation kevinRec = new Recommendation(3L, "Kevin", "UTC", Set.of(Topic.OOD), Set.of(),
-                List.of(t19, t20, t21), List.of(), t19, 3, "");
+                List.of(t19, t20, t21), List.of(), t19, 3, "", List.of());
         List<Recommendation> list = new ArrayList<>(List.of(kevinRec, benRec));
 
         list.sort(new EarliestAvailableStrategy().comparator());
@@ -145,9 +145,9 @@ class MatchingRulesTest {
     @Test
     void rankingTiesBetweenStudentsWithTheSameNameUseTheirIds() {
         Recommendation lowerId = new Recommendation(2L, "Alex", "UTC", Set.of(), Set.of(),
-                List.of(tonight), List.of(), tonight, 1, "");
+                List.of(tonight), List.of(), tonight, 1, "", List.of());
         Recommendation higherId = new Recommendation(3L, "alex", "UTC", Set.of(), Set.of(),
-                List.of(tonight), List.of(), tonight, 1, "");
+                List.of(tonight), List.of(), tonight, 1, "", List.of());
         for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy())) {
             assertEquals(List.of(lowerId, higherId),
                     List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());

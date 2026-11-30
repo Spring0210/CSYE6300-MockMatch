@@ -13,5 +13,8 @@ import java.util.Set;
 public record Recommendation(Long partnerId, String displayName, String timezone,
                              Set<Topic> canCoach, Set<Topic> wantsToPractice,
                              List<Instant> commonSlots, List<Instant> invitedSlots,
-                             Instant earliestSlot, int commonSlotCount, String reason) {
+                             Instant earliestSlot, int commonSlotCount, String reason,
+                             List<ReceivedInvitation> receivedInvitations) {
+    public record ReceivedInvitation(Instant start, Long invitationId) {
+    }
 }

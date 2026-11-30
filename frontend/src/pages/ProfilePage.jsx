@@ -3,16 +3,23 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Notice from '../components/Notice.jsx';
 import TopicPicker from '../components/TopicPicker.jsx';
-import { formatRange } from '../format.js';
+import { browserTimeZone, formatRange } from '../format.js';
 
 function pad(n) {
   return String(n).padStart(2, '0');
 }
 
+function localSlotFields(date) {
+  return {
+    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  };
+}
+
 function nextHourDefaults() {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);
-  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:00` };
+  return localSlotFields(d);
 }
 
 /** One page for "what I want to practise", "what I can coach" and "when I'm free". */
@@ -21,7 +28,7 @@ export default function ProfilePage() {
   const [wants, setWants] = useState(user.wantsToPractice);
   const [coaches, setCoaches] = useState(user.canCoach);
   const [slots, setSlots] = useState([]);
-  const [slotForm, setSlotForm] = useState(nextHourDefaults());
+  const [slotForm, setSlotForm] = useState(nextHourDefaults);
   const [msg, setMsg] = useState({ kind: 'success', text: '' });
   const [topicMessage, setTopicMessage] = useState(null);
   const [savingTopics, setSavingTopics] = useState(false);
@@ -54,12 +61,18 @@ export default function ProfilePage() {
 
   const addSlot = async (e) => {
     e.preventDefault();
-    const local = new Date(`${slotForm.date}T${slotForm.time}`);
+    const fields = new FormData(e.currentTarget);
+    const time = fields.get('time');
+    const local = new Date(`${fields.get('date')}T${time}`);
+    if (localSlotFields(local).time !== time) {
+      setMsg({ kind: 'error', text: 'This time does not exist in your time zone. Choose another start time.' });
+      return;
+    }
     try {
       await api.addSlot(local.toISOString());
       setMsg({ kind: 'success', text: 'Time slot added.' });
       const next = new Date(local.getTime() + 60 * 60 * 1000);
-      setSlotForm({ ...slotForm, time: `${pad(next.getHours())}:${pad(next.getMinutes())}` });
+      setSlotForm(localSlotFields(next));
       loadSlots();
     } catch (err) {
       setMsg({ kind: 'error', text: err.message });
@@ -69,6 +82,7 @@ export default function ProfilePage() {
   const removeSlot = async (id) => {
     try {
       await api.deleteSlot(id);
+      setMsg({ kind: 'success', text: 'Time slot removed.' });
       loadSlots();
     } catch (e) {
       setMsg({ kind: 'error', text: e.message });
@@ -110,10 +124,13 @@ export default function ProfilePage() {
 
       <section className="card">
         <h2>When are you free?</h2>
-        <p className="muted small">Each slot is a 60-minute session, shown in your local time ({user.timezone}).</p>
+        <p className="muted small">Each slot is 60 minutes. Enter times in your local time zone ({browserTimeZone()}).</p>
+        {slots.some((slot) => !slot.booked) && (
+          <p className="muted small">Removing a slot cancels pending invitations for that time.</p>
+        )}
         <form className="row" onSubmit={addSlot}>
-          <label>Date<input type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })} required /></label>
-          <label>Start time<input type="time" step="1800" value={slotForm.time} onChange={(e) => setSlotForm({ ...slotForm, time: e.target.value })} required /></label>
+          <label>Date<input name="date" type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })} required /></label>
+          <label>Start time<input name="time" type="time" step="1800" value={slotForm.time} onChange={(e) => setSlotForm({ ...slotForm, time: e.target.value })} required /></label>
           <button className="btn primary">Add slot</button>
         </form>
         {slots.length === 0 ? (

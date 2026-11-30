@@ -1,6 +1,7 @@
 package com.mockmatch.matching;
 
 import com.mockmatch.common.ApiException;
+import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
 import com.mockmatch.matching.eligibility.MatchContext;
@@ -16,11 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class MatchingService {
@@ -42,6 +44,9 @@ public class MatchingService {
     }
 
     public record StrategyInfo(String key, String label, String description) {
+    }
+
+    private record PartnerSlot(Long partnerId, Instant start) {
     }
 
     public record RecommendationResult(Topic topic, String strategy, List<StrategyInfo> strategies,
@@ -91,7 +96,16 @@ public class MatchingService {
 
         List<User> everyone = users.findAll();
         ScheduleSnapshot schedule = snapshot(everyone.stream().map(User::getId).toList());
-        Set<String> pendingKeys = pendingInvitationKeys(me.getId());
+        Set<PartnerSlot> sent = new HashSet<>();
+        Map<PartnerSlot, Long> received = new HashMap<>();
+        for (Invitation pending : invitations.findActiveFor(InvitationStatus.PENDING, List.of(requesterId), Instant.now(clock))) {
+            if (pending.isSender(requesterId)) {
+                sent.add(new PartnerSlot(pending.getReceiver().getId(), pending.getStartTime()));
+            } else {
+                PartnerSlot slot = new PartnerSlot(pending.getSender().getId(), pending.getStartTime());
+                received.merge(slot, pending.getId(), Long::min);
+            }
+        }
 
         List<Recommendation> result = new ArrayList<>();
         for (User candidate : everyone) {
@@ -100,12 +114,21 @@ public class MatchingService {
                 continue;
             }
             List<Instant> common = ctx.commonFreeSlots();
-            List<Instant> invited = common.stream()
-                    .filter(t -> pendingKeys.contains(key(candidate.getId(), t)))
-                    .toList();
+            List<Instant> invited = new ArrayList<>();
+            List<Recommendation.ReceivedInvitation> incoming = new ArrayList<>();
+            for (Instant start : common) {
+                PartnerSlot slot = new PartnerSlot(candidate.getId(), start);
+                if (sent.contains(slot)) {
+                    invited.add(start);
+                }
+                Long receivedId = received.get(slot);
+                if (receivedId != null) {
+                    incoming.add(new Recommendation.ReceivedInvitation(start, receivedId));
+                }
+            }
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
-                    common.get(0), common.size(), reason(ctx)));
+                    common.get(0), common.size(), reason(ctx), incoming));
         }
         result.sort(strategy.comparator());
 
@@ -116,17 +139,6 @@ public class MatchingService {
             hint = "No one shares a free hour with you for this topic or a coaching exchange yet.";
         }
         return new RecommendationResult(wanted, strategy.key(), strategies(), result, hint);
-    }
-
-    private Set<String> pendingInvitationKeys(Long senderId) {
-        return invitations.findBySenderIdOrderByCreatedAtDesc(senderId).stream()
-                .filter(i -> i.getStatus() == InvitationStatus.PENDING)
-                .map(i -> key(i.getReceiver().getId(), i.getStartTime()))
-                .collect(Collectors.toSet());
-    }
-
-    private static String key(Long partnerId, Instant slot) {
-        return partnerId + "@" + slot;
     }
 
     private static String reason(MatchContext ctx) {

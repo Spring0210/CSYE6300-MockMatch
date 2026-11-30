@@ -6,9 +6,12 @@ import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationService;
 import com.mockmatch.invitation.InvitationStatus;
+import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.Topic;
 import com.mockmatch.user.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +26,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -38,6 +45,7 @@ class DemoScenarioApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired InvitationRepository invitationRepo;
+    @Autowired AvailabilityRepository slots;
     @Autowired UserRepository userRepo;
     @Autowired InvitationService invitationService;
     @Autowired TransactionTemplate tx;
@@ -83,6 +91,120 @@ class DemoScenarioApiTest {
     }
 
     // ------------------------------------------------------------------ tests
+
+    @Test
+    void simultaneousReciprocalInvitesExposeTheSinglePendingInvitationOnBothProfiles() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        String start = recommend(murphy, "earliest").get("partners").get(0).get("earliestSlot").asText();
+        Map<String, Object> toBen = Map.of("receiverId", userId("ben"), "topic", "OOD", "start", start);
+        Map<String, Object> toMurphy = Map.of("receiverId", userId("murphy"), "topic", "ALGORITHM", "start", start);
+        List<Integer> results = race(
+                () -> send(murphy, "POST", "/api/invitations", toBen).andReturn().getResponse().getStatus(),
+                () -> send(ben, "POST", "/api/invitations", toMurphy).andReturn().getResponse().getStatus());
+        assertEquals(List.of(201, 409), results.stream().sorted().toList());
+
+        boolean murphySent = results.get(0) == 201;
+        String sender = murphySent ? murphy : ben;
+        String receiver = murphySent ? ben : murphy;
+        String senderTopic = murphySent ? "OOD" : "ALGORITHM";
+        String receiverTopic = murphySent ? "ALGORITHM" : "OOD";
+        JsonNode sentHistory = body(get(sender, "/api/invitations?box=sent").andExpect(status().isOk()));
+        assertEquals(1, sentHistory.size());
+        long id = sentHistory.get(0).get("id").asLong();
+        String recPath = "/api/recommendations?strategy=earliest&topic=";
+        JsonNode senderCard = body(get(sender, recPath + senderTopic)).get("partners").get(0);
+        JsonNode receiverCard = body(get(receiver, recPath + receiverTopic)).get("partners").get(0);
+        assertEquals(start, senderCard.get("invitedSlots").get(0).asText());
+        assertEquals(0, senderCard.get("receivedInvitations").size());
+        assertEquals(0, receiverCard.get("invitedSlots").size());
+        assertEquals(1, receiverCard.get("receivedInvitations").size());
+        assertEquals(start, receiverCard.get("receivedInvitations").get(0).get("start").asText());
+        assertEquals(id, receiverCard.get("receivedInvitations").get(0).get("invitationId").asLong());
+
+        send(receiver, "POST", "/api/invitations/" + id + "/decline", null).andExpect(status().isOk());
+        assertTrue(body(get(receiver, recPath + receiverTopic)).get("partners").get(0).get("receivedInvitations").isEmpty());
+        send(receiver, "POST", "/api/invitations", murphySent ? toMurphy : toBen).andExpect(status().isCreated());
+    }
+
+    @Test
+    void removingAvailabilityCancelsIncomingAndOutgoingOnlyAtTheRemovedStart() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        JsonNode slot = body(get(murphy, "/api/me/availability")).get(0);
+        String start = slot.get("start").asText();
+        String offsetStart = Instant.parse(start).plusSeconds(1800).toString();
+        send(login("kevin"), "POST", "/api/me/availability", Map.of("start", start)).andExpect(status().isCreated());
+        for (String token : List.of(ben, murphy)) {
+            send(token, "POST", "/api/me/availability", Map.of("start", offsetStart)).andExpect(status().isCreated());
+        }
+        long incoming = body(send(ben, "POST", "/api/invitations", Map.of("receiverId", userId("murphy"),
+                "topic", "ALGORITHM", "start", start)).andExpect(status().isCreated())).get("id").asLong();
+        long outgoing = invite(murphy, "kevin", start).get("id").asLong();
+        long other = invite(murphy, "ben", offsetStart).get("id").asLong();
+
+        send(murphy, "DELETE", "/api/me/availability/" + slot.get("id").asLong(), null).andExpect(status().isNoContent());
+        send(murphy, "POST", "/api/me/availability", Map.of("start", start)).andExpect(status().isCreated());
+        JsonNode history = body(get(murphy, "/api/invitations"));
+        for (long id : List.of(incoming, outgoing)) {
+            assertEquals("CANCELLED", findById(history, id).get("status").asText());
+            assertEquals(Invitation.AVAILABILITY_REMOVED, findById(history, id).get("statusNote").asText());
+        }
+        assertEquals("PENDING", findById(history, other).get("status").asText());
+        String accept = "/api/invitations/" + incoming + "/accept";
+        JsonNode closed = body(send(murphy, "POST", accept, null).andExpect(status().isConflict()));
+        assertTrue(closed.get("error").asText().contains(Invitation.AVAILABILITY_REMOVED));
+        JsonNode unrelated = body(send(login("kevin"), "POST", accept, null).andExpect(status().isForbidden()));
+        assertFalse(unrelated.get("error").asText().contains(Invitation.AVAILABILITY_REMOVED));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"murphy", "ben"})
+    void acceptingALegacyPendingInvitationWithAMissingSlotPersistsItsCancellation(String removedBy) throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        String start = recommend(murphy, "earliest").get("partners").get(0).get("earliestSlot").asText();
+        long id = invite(murphy, "ben", start).get("id").asLong();
+        // Data written by older versions could lose a slot while its invitation stayed pending.
+        var slot = slots.findByUserIdOrderByStartTimeAsc(userId(removedBy)).get(0);
+        slots.deleteById(slot.getId());
+        send(murphy, "POST", "/api/invitations/" + id + "/accept", null).andExpect(status().isForbidden());
+        assertEquals(InvitationStatus.PENDING, invitationRepo.findById(id).orElseThrow().getStatus());
+        send(ben, "POST", "/api/invitations/" + id + "/accept", null).andExpect(status().isConflict());
+        JsonNode saved = findById(body(get(murphy, "/api/invitations?box=sent")), id);
+        assertEquals("CANCELLED", saved.get("status").asText());
+        assertEquals(Invitation.AVAILABILITY_REMOVED, saved.get("statusNote").asText());
+        assertTrue(saved.get("allowedActions").isEmpty());
+    }
+
+    @Test
+    void acceptingAndRemovingTheSameSlotCannotBothSucceed() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        JsonNode slot = body(get(murphy, "/api/me/availability")).get(0);
+        String start = slot.get("start").asText();
+        long id = invite(murphy, "ben", start).get("id").asLong();
+        List<Integer> results = race(
+                () -> send(ben, "POST", "/api/invitations/" + id + "/accept", null).andReturn().getResponse().getStatus(),
+                () -> send(murphy, "DELETE", "/api/me/availability/" + slot.get("id").asLong(), null).andReturn().getResponse().getStatus());
+        boolean accepted = results.get(0) == 200;
+        assertEquals(accepted ? List.of(200, 409) : List.of(409, 204), results);
+        assertEquals(accepted, slots.existsByUserIdAndStartTime(userId("murphy"), Instant.parse(start)));
+        assertEquals(accepted ? InvitationStatus.CONFIRMED : InvitationStatus.CANCELLED,
+                invitationRepo.findById(id).orElseThrow().getStatus());
+    }
+
+    private List<Integer> race(Callable<Integer> first, Callable<Integer> second) throws Exception {
+        var workers = Executors.newFixedThreadPool(2);
+        var gate = new CyclicBarrier(2);
+        try {
+            var a = workers.submit(() -> { gate.await(5, TimeUnit.SECONDS); return first.call(); });
+            var b = workers.submit(() -> { gate.await(5, TimeUnit.SECONDS); return second.call(); });
+            return List.of(a.get(10, TimeUnit.SECONDS), b.get(10, TimeUnit.SECONDS));
+        } finally {
+            workers.shutdownNow();
+        }
+    }
 
     @Test
     void strategySwitchChangesTopPartner() throws Exception {

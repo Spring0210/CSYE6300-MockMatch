@@ -10,6 +10,7 @@ import com.mockmatch.user.User;
 import com.mockmatch.user.UserRepository;
 import com.mockmatch.user.UserView;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -88,8 +89,9 @@ public class ProfileService {
         return new SlotView(slot.getId(), slot.getStartTime(), slot.getEndTime(), false);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteSlot(Long userId, Long slotId) {
+        users.lockSchedule(userId);
         AvailabilitySlot slot = slots.findById(slotId)
                 .filter(s -> s.getUser().getId().equals(userId))
                 .orElseThrow(() -> ApiException.notFound("Time slot not found"));
@@ -97,6 +99,10 @@ public class ProfileService {
                 slot.getStartTime(), slot.getEndTime()).isEmpty();
         if (booked) {
             throw ApiException.conflict("A confirmed session uses this slot. Cancel the session first.");
+        }
+        Instant now = Instant.now(clock);
+        for (Invitation pending : invitations.findForUserAt(userId, slot.getStartTime(), InvitationStatus.PENDING)) {
+            pending.cancel(null, Invitation.AVAILABILITY_REMOVED, now);
         }
         slots.delete(slot);
     }

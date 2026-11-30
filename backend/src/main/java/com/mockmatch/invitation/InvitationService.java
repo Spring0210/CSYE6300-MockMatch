@@ -4,11 +4,14 @@ import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.InvitationDtos.CreateInvitationRequest;
 import com.mockmatch.invitation.InvitationDtos.InvitationView;
 import com.mockmatch.matching.MatchingService;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.User;
 import com.mockmatch.user.UserRepository;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -25,28 +28,31 @@ import java.util.Locale;
 public class InvitationService {
     private final InvitationRepository invitations;
     private final UserRepository users;
+    private final AvailabilityRepository slots;
     private final MatchingService matching;
     private final MeetingLinkValidator linkValidator;
     private final Clock clock;
 
-    public InvitationService(InvitationRepository invitations, UserRepository users, MatchingService matching,
-                             MeetingLinkValidator linkValidator, Clock clock) {
+    public InvitationService(InvitationRepository invitations, UserRepository users, AvailabilityRepository slots,
+                             MatchingService matching, MeetingLinkValidator linkValidator, Clock clock) {
         this.invitations = invitations;
         this.users = users;
+        this.slots = slots;
         this.matching = matching;
         this.linkValidator = linkValidator;
         this.clock = clock;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public InvitationView create(Long senderId, CreateInvitationRequest req) {
+        users.lockSchedules(senderId, req.receiverId());
         Instant now = Instant.now(clock);
         User sender = user(senderId);
         User receiver = user(req.receiverId());
         if (!req.start().isAfter(now)) {
             throw ApiException.badRequest("Choose a time slot in the future");
         }
-        // Re-run the same eligibility chain the recommendation page used.
+        // Recheck eligibility against current profiles and bookings.
         MatchContext ctx = matching.evaluate(sender, receiver, req.topic());
         if (ctx.rejection() != null) {
             throw ApiException.conflict(ctx.rejection());
@@ -54,9 +60,8 @@ public class InvitationService {
         if (!ctx.commonFreeSlots().contains(req.start())) {
             throw ApiException.conflict("That time is no longer free for both of you. Refresh your recommendations.");
         }
-        if (invitations.existsBySenderIdAndReceiverIdAndStartTimeAndStatus(senderId, receiver.getId(), req.start(),
-                InvitationStatus.PENDING)) {
-            throw ApiException.conflict("You already invited " + receiver.getDisplayName() + " for this time");
+        if (invitations.existsBetweenAt(senderId, receiver.getId(), req.start(), InvitationStatus.PENDING)) {
+            throw ApiException.conflict("There is already a pending invitation between you for this time.");
         }
         Invitation invitation;
         try {
@@ -74,12 +79,29 @@ public class InvitationService {
         return InvitationView.forViewer(invitations.save(invitation), senderId);
     }
 
-    @Transactional
+    /** A time-based expiry or a lost slot is a persisted outcome even though accept returns HTTP 409. */
+    private static final class ClosedInvitationException extends ApiException {
+        private ClosedInvitationException(String message) {
+            super(HttpStatus.CONFLICT, message);
+        }
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = ClosedInvitationException.class)
     public InvitationView accept(Long actorId, Long invitationId) {
+        var participants = invitations.findParticipants(invitationId)
+                .orElseThrow(() -> ApiException.notFound("Invitation not found"));
+        if (!actorId.equals(participants.getSenderId()) && !actorId.equals(participants.getReceiverId())) {
+            throw ApiException.forbidden("Only the participants can access this invitation");
+        }
+        users.lockSchedules(participants.getSenderId(), participants.getReceiverId());
         Instant now = Instant.now(clock);
         Invitation inv = invitation(invitationId);
+        if (inv.isReceiver(actorId) && inv.getStatus() == InvitationStatus.CANCELLED
+                && Invitation.AVAILABILITY_REMOVED.equals(inv.getStatusNote())) {
+            throw ApiException.conflict(Invitation.AVAILABILITY_REMOVED + ". This invitation was cancelled.");
+        }
         if (inv.advanceClock(now)) {
-            throw ApiException.conflict("This invitation expired before it was accepted");
+            throw new ClosedInvitationException("This invitation expired before it was accepted");
         }
         List<Long> people = List.of(inv.getSender().getId(), inv.getReceiver().getId());
         // No one may hold two confirmed sessions that overlap.
@@ -93,6 +115,12 @@ public class InvitationService {
                             + " already has a confirmed session at this time");
                 });
 
+        if (inv.getStatus() == InvitationStatus.PENDING && inv.isReceiver(actorId)
+                && (!slots.existsByUserIdAndStartTime(participants.getSenderId(), inv.getStartTime())
+                 || !slots.existsByUserIdAndStartTime(participants.getReceiverId(), inv.getStartTime()))) {
+            inv.cancel(null, Invitation.AVAILABILITY_REMOVED, now);
+            throw new ClosedInvitationException(Invitation.AVAILABILITY_REMOVED + ". This invitation was cancelled.");
+        }
         inv.accept(actorId, now);
 
         // Other pending invitations involving either person in this slot can no longer happen.

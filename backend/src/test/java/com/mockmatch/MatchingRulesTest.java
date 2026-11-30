@@ -1,10 +1,13 @@
 package com.mockmatch;
 
+import com.mockmatch.config.AppConfig;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.matching.Recommendation;
 import com.mockmatch.matching.ScheduleSnapshot;
-import com.mockmatch.matching.filter.EligibilityChain;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.matching.eligibility.PartnerEligibility;
+import com.mockmatch.matching.eligibility.StudentEligibility;
+import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
 import com.mockmatch.matching.strategy.EarliestAvailableStrategy;
 import com.mockmatch.matching.strategy.MostCommonSlotsStrategy;
 import com.mockmatch.profile.AvailabilitySlot;
@@ -28,8 +31,8 @@ class MatchingRulesTest {
     private final User murphy = TestUsers.student(1, "Murphy", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
     private final User ben = TestUsers.student(2, "Ben", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
     private final User kevin = TestUsers.student(3, "Kevin", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
-    private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.OOD), Set.of(Topic.ALGORITHM));
-    private final EligibilityChain chain = new EligibilityChain();
+    private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.ALGORITHM), Set.of(Topic.ALGORITHM));
+    private final PartnerEligibility eligibility = new AppConfig().partnerEligibility();
 
     private List<AvailabilitySlot> slots() {
         List<AvailabilitySlot> s = new ArrayList<>();
@@ -42,20 +45,54 @@ class MatchingRulesTest {
 
     private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
         MatchContext ctx = new MatchContext(murphy, candidate, Topic.OOD, snapshot);
-        chain.isEligible(ctx);
+        eligibility.evaluate(ctx);
         return ctx;
     }
 
     @Test
-    void chainComputesCommonSlotsAndExplainsRejections() {
+    void decoratedEligibilityComputesCommonSlotsAndExplainsRejections() {
         ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
         assertNull(run(ben, snap).rejection());
         assertEquals(List.of(tonight), run(ben, snap).commonFreeSlots());
         assertEquals(List.of(t19, t20, t21), run(kevin, snap).commonFreeSlots());
-        assertEquals("Ada cannot coach OOD", run(algoOnly, snap).rejection());
+        assertEquals("No shared practice topic or two-way coaching match with Ada", run(algoOnly, snap).rejection());
         assertEquals("You cannot practise with yourself", run(murphy, snap).rejection());
         assertEquals("Administrator accounts cannot take part in practice sessions",
                 run(TestUsers.admin(9), snap).rejection());
+    }
+
+    @Test
+    void differentPracticeTopicsRequireCoachingInBothDirections() {
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
+        MatchContext eligible = run(ben, snap);
+        assertNull(eligible.rejection());
+        assertEquals("Can coach you on OOD · You can coach them on ALGORITHM", eligible.topicMatchReason());
+
+        murphy.updateProfile(null, null, null, Set.of());
+        assertNotNull(run(ben, snap).rejection());
+    }
+
+    @Test
+    void sameTopicPeersWithoutCoachingSkillsStillNeedACommonFreeHour() {
+        murphy.updateProfile(null, null, null, Set.of());
+        ben.updateProfile(null, null, Set.of(Topic.OOD), Set.of());
+        MatchContext eligible = run(ben, new ScheduleSnapshot(slots(), List.of()));
+        assertNull(eligible.rejection());
+        assertEquals("Both want to practise OOD", eligible.topicMatchReason());
+        assertEquals(List.of(tonight), eligible.commonFreeSlots());
+
+        Invitation busy = Invitation.builder().from(kevin).to(ben).topic(Topic.ALGORITHM)
+                .startingAt(tonight).createdAt(tonight.minusSeconds(3600)).build();
+        busy.accept(ben.getId(), tonight.minusSeconds(1800));
+        assertEquals("No common free time slot with Ben", run(ben, new ScheduleSnapshot(slots(), List.of(busy))).rejection());
+    }
+
+    @Test
+    void sharedTopicReasonTakesPrecedenceWhenBothPathsApply() {
+        ben.updateProfile(null, null, Set.of(Topic.OOD, Topic.ALGORITHM), null);
+        MatchContext eligible = run(ben, new ScheduleSnapshot(slots(), List.of()));
+        assertNull(eligible.rejection());
+        assertEquals("Both want to practise OOD", eligible.topicMatchReason());
     }
 
     @Test
@@ -68,23 +105,52 @@ class MatchingRulesTest {
     }
 
     @Test
-    void noCommonSlotMeansRejected() {
+    void partialOverlapOnEitherSideBlocksAnHourButAdjacentBookingsDoNot() {
+        Invitation murphyBusy = Invitation.builder().from(murphy).to(ben).topic(Topic.OOD)
+                .startingAt(t19.minusSeconds(1800)).createdAt(tonight).build();
+        murphyBusy.accept(ben.getId(), tonight);
+        Invitation kevinBusy = Invitation.builder().from(algoOnly).to(kevin).topic(Topic.OOD)
+                .startingAt(t21).createdAt(tonight).build();
+        kevinBusy.accept(kevin.getId(), tonight);
+
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of(murphyBusy, kevinBusy));
+        assertEquals(List.of(t20), run(kevin, snap).commonFreeSlots());
+    }
+
+    @Test
+    void availabilityDecoratorAddsASharedHourRequirementToATopicMatch() {
         ScheduleSnapshot snap = new ScheduleSnapshot(List.of(new AvailabilitySlot(murphy, tonight),
                 new AvailabilitySlot(kevin, t19)), List.of());
+        PartnerEligibility topicEligibility = new TopicEligibilityDecorator(new StudentEligibility());
+        MatchContext topicMatch = new MatchContext(murphy, kevin, Topic.OOD, snap);
+        assertTrue(topicEligibility.evaluate(topicMatch));
+        assertNotNull(topicMatch.topicMatchReason());
         assertEquals("No common free time slot with Kevin", run(kevin, snap).rejection());
     }
 
     @Test
     void switchingStrategyChangesTheTopRecommendation() {
         Recommendation benRec = new Recommendation(2L, "Ben", "UTC", Set.of(Topic.OOD), Set.of(), List.of(tonight),
-                List.of(), tonight, 1, "");
+                List.of(), tonight, 1, "", List.of());
         Recommendation kevinRec = new Recommendation(3L, "Kevin", "UTC", Set.of(Topic.OOD), Set.of(),
-                List.of(t19, t20, t21), List.of(), t19, 3, "");
+                List.of(t19, t20, t21), List.of(), t19, 3, "", List.of());
         List<Recommendation> list = new ArrayList<>(List.of(kevinRec, benRec));
 
         list.sort(new EarliestAvailableStrategy().comparator());
         assertEquals("Ben", list.get(0).displayName());
         list.sort(new MostCommonSlotsStrategy().comparator());
         assertEquals("Kevin", list.get(0).displayName());
+    }
+
+    @Test
+    void rankingTiesBetweenStudentsWithTheSameNameUseTheirIds() {
+        Recommendation lowerId = new Recommendation(2L, "Alex", "UTC", Set.of(), Set.of(),
+                List.of(tonight), List.of(), tonight, 1, "", List.of());
+        Recommendation higherId = new Recommendation(3L, "alex", "UTC", Set.of(), Set.of(),
+                List.of(tonight), List.of(), tonight, 1, "", List.of());
+        for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy())) {
+            assertEquals(List.of(lowerId, higherId),
+                    List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());
+        }
     }
 }

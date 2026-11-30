@@ -162,7 +162,7 @@ def domain():
     tok = box("AuthToken", 20, 470, 300, stereo="entity",
               attrs=["- token : String", "- user : User", "- expiresAt : Instant"])
     role = box("Role", 470, 375, 100, stereo="enum", attrs=["USER", "ADMIN"], compact=False)
-    topic = box("Topic", 585, 375, 100, stereo="enum", attrs=["ALGORITHM", "OOD"], compact=False)
+    topic = box("Topic", 585, 375, 100, stereo="enum", attrs=["ALGORITHM", "OOD", "BQ"], compact=False)
     st = box("InvitationStatus", 470, 480, 215, stereo="enum",
              attrs=["PENDING, CONFIRMED,", "DECLINED, CANCELLED,", "EXPIRED, COMPLETED"], compact=False)
     for b in (role, topic, st):
@@ -354,31 +354,31 @@ def strategy_pattern():
     return svg(W, H, P + [b.svg() for b in B.values()])
 
 
-# =========================================================================== Figure: Chain of Responsibility structure
-def chain_pattern():
-    B = {}
-    def box(*a, **k):
-        b = Box(*a, **k); B[b.name] = b; return b
-    client = box("EligibilityChain", 20, 40, 220, stereo="client",
-                 attrs=["- head : EligibilityFilter"], methods=["+ isEligible(ctx) : boolean"])
-    h = box("EligibilityFilter", 300, 40, 330, stereo="abstract handler", italic=True,
-            attrs=["- next : EligibilityFilter"],
-            methods=["+ then(next) : EligibilityFilter", "+ handle(ctx) : boolean {final}",
-                     "# passes(ctx) : boolean {abstract}", "# rejectionMessage(ctx) {abstract}"])
-    ctx = box("MatchContext", 680, 40, 190,
-              attrs=["requester : User", "candidate : User", "topic : Topic", "commonFreeSlots", "rejection : String"])
-    names = ["NotSelfFilter", "StudentAccountFilter", "CanCoachTopicFilter", "CommonFreeSlotFilter"]
-    sub = [box(n, 40 + i * 210, 245, 195) for i, n in enumerate(names)]
-    check(B.values())
-    P = [edge([client.right(.4), (h.x, client.right(.4)[1])], "assoc", "head", (270, client.right(.4)[1] - 6), "middle"),
-         tree(h, sub, bar=h.y + h.h + 25),
-         f'<path d="M{h.x + h.w * .7},{h.y} V{h.y - 16} H{h.x + h.w * .92} V{h.y}" fill="none" stroke="{INK}" stroke-width="1.1" marker-end="url(#open)"/>',
-         text(h.x + h.w * .81, h.y - 21, "next", "middle"),
-         edge([h.right(.4), (ctx.x, h.right(.4)[1])], "dep", "inspects", (655, h.right(.4)[1] - 6), "middle")]
-    P.append(text(40, 300, "Order: NotSelf → StudentAccount → CanCoachTopic → CommonFreeSlot (the first failing filter stops the chain)",
-                  size=11, italic=True))
-    W, H = 890, 315
-    return svg(W, H, P + [b.svg() for b in B.values()])
+# =========================================================================== Figure: Decorator structure
+def decorator_pattern():
+    component = Box("PartnerEligibility", 296, 20, 298, stereo="interface", italic=True,
+                    methods=["+ evaluate(ctx : MatchContext) : boolean"])
+    topics = Box("TopicEligibilityDecorator", 8, 166, 270, stereo="decorator",
+                 attrs=["- wrapped : PartnerEligibility"],
+                 methods=["+ evaluate(ctx) : boolean"])
+    student = Box("StudentEligibility", 310, 166, 270, stereo="concrete component",
+                  methods=["+ evaluate(ctx) : boolean"])
+    availability = Box("AvailabilityEligibilityDecorator", 604, 166, 280, stereo="decorator",
+                       attrs=["- wrapped : PartnerEligibility"],
+                       methods=["+ evaluate(ctx) : boolean"])
+    boxes = [component, topics, student, availability]
+    check(boxes)
+    y = component.left(.45)[1]
+    left = topics.top(.14)
+    right = availability.top(.86)
+    parts = [
+        tree(component, [topics, student, availability], "real", bar=128),
+        edge([left, (left[0], y), component.left(.45)], "assoc", "wraps 1", (180, y - 7), "middle"),
+        edge([right, (right[0], y), component.right(.45)], "assoc", "wraps 1", (710, y - 7), "middle"),
+        text(445, 280, "AppConfig wraps StudentEligibility with the topic decorator, then the availability decorator.",
+             "middle", size=12, italic=True),
+    ]
+    return svg(890, 315, parts + [box.svg() for box in boxes])
 
 
 # =========================================================================== Figure: Builder + Factory Method
@@ -412,7 +412,7 @@ def creational():
 
 
 FIGURES = {"domain_class": domain, "er_diagram": er, "state_machine": statechart, "pattern_state": state_pattern,
-           "pattern_strategy": strategy_pattern, "pattern_chain": chain_pattern, "pattern_creational": creational}
+           "pattern_strategy": strategy_pattern, "pattern_decorator": decorator_pattern, "pattern_creational": creational}
 
 if __name__ == "__main__":
     for name, fn in FIGURES.items():

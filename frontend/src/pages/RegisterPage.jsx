@@ -42,8 +42,8 @@ export default function RegisterPage() {
             <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
           </fieldset>
           <fieldset>
-            <legend>I can be the interviewer for</legend>
-            <TopicPicker value={coaches} onChange={setCoaches} name="I can coach" />
+            <legend>Topics I can help a partner practise (optional)</legend>
+            <TopicPicker value={coaches} onChange={setCoaches} name="Topics I can help a partner practise (optional)" />
           </fieldset>
           <p className="small muted">Time zone: {browserTimeZone()}</p>
           <Notice>{error}</Notice>

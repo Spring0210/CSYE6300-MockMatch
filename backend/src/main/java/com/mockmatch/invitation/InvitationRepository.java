@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface InvitationRepository extends JpaRepository<Invitation, Long> {
 
@@ -30,8 +31,27 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
                                    @Param("userIds") Collection<Long> userIds,
                                    @Param("after") Instant after);
 
-    boolean existsBySenderIdAndReceiverIdAndStartTimeAndStatus(Long senderId, Long receiverId, Instant start,
-                                                               InvitationStatus status);
+    interface Participants {
+        Long getSenderId();
+        Long getReceiverId();
+    }
+
+    @Query("select i.sender.id as senderId, i.receiver.id as receiverId from Invitation i where i.id = :id")
+    Optional<Participants> findParticipants(@Param("id") Long id);
+
+    @Query("""
+            select count(i) > 0 from Invitation i where i.status = :status and i.startTime = :start
+            and ((i.sender.id = :a and i.receiver.id = :b) or (i.sender.id = :b and i.receiver.id = :a))
+            """)
+    boolean existsBetweenAt(@Param("a") Long a, @Param("b") Long b, @Param("start") Instant start,
+                            @Param("status") InvitationStatus status);
+
+    @Query("""
+            select i from Invitation i where i.status = :status and i.startTime = :start
+            and (i.sender.id = :userId or i.receiver.id = :userId) order by i.id
+            """)
+    List<Invitation> findForUserAt(@Param("userId") Long userId, @Param("start") Instant start,
+                                   @Param("status") InvitationStatus status);
 
     List<Invitation> findBySenderIdOrderByCreatedAtDesc(Long senderId);
 

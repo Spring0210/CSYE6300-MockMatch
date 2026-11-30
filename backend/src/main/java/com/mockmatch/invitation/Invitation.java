@@ -39,6 +39,7 @@ import java.util.Set;
         @Index(name = "idx_inv_status_start", columnList = "status,startTime")})
 public class Invitation {
     public static final Duration SESSION_LENGTH = Duration.ofMinutes(60);
+    public static final String AVAILABILITY_REMOVED = "A participant removed availability for this time";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

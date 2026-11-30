@@ -4,8 +4,8 @@ import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
-import com.mockmatch.matching.filter.EligibilityChain;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.matching.eligibility.PartnerEligibility;
 import com.mockmatch.matching.strategy.RankingStrategy;
 import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.Topic;
@@ -17,32 +17,36 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class MatchingService {
     private final UserRepository users;
     private final AvailabilityRepository slots;
     private final InvitationRepository invitations;
-    private final EligibilityChain chain;
+    private final PartnerEligibility eligibility;
     private final Map<String, RankingStrategy> strategies = new LinkedHashMap<>();
     private final Clock clock;
 
     public MatchingService(UserRepository users, AvailabilityRepository slots, InvitationRepository invitations,
-                           EligibilityChain chain, List<RankingStrategy> strategyBeans, Clock clock) {
+                           PartnerEligibility eligibility, List<RankingStrategy> strategyBeans, Clock clock) {
         this.users = users;
         this.slots = slots;
         this.invitations = invitations;
-        this.chain = chain;
+        this.eligibility = eligibility;
         this.clock = clock;
         strategyBeans.forEach(s -> strategies.put(s.key(), s));
     }
 
     public record StrategyInfo(String key, String label, String description) {
+    }
+
+    private record PartnerSlot(Long partnerId, Instant start) {
     }
 
     public record RecommendationResult(Topic topic, String strategy, List<StrategyInfo> strategies,
@@ -71,11 +75,11 @@ public class MatchingService {
                 invitations.findActiveFor(InvitationStatus.CONFIRMED, userIds, now));
     }
 
-    /** Runs the eligibility chain for one pair (also used to validate new invitations). */
+    /** Applies the same decorated criteria when someone invites a recommended partner. */
     public MatchContext evaluate(User requester, User candidate, Topic topic) {
         MatchContext ctx = new MatchContext(requester, candidate, topic,
                 snapshot(List.of(requester.getId(), candidate.getId())));
-        chain.isEligible(ctx);
+        eligibility.evaluate(ctx);
         return ctx;
     }
 
@@ -92,21 +96,39 @@ public class MatchingService {
 
         List<User> everyone = users.findAll();
         ScheduleSnapshot schedule = snapshot(everyone.stream().map(User::getId).toList());
-        Set<String> pendingKeys = pendingInvitationKeys(me.getId());
+        Set<PartnerSlot> sent = new HashSet<>();
+        Map<PartnerSlot, Long> received = new HashMap<>();
+        for (Invitation pending : invitations.findActiveFor(InvitationStatus.PENDING, List.of(requesterId), Instant.now(clock))) {
+            if (pending.isSender(requesterId)) {
+                sent.add(new PartnerSlot(pending.getReceiver().getId(), pending.getStartTime()));
+            } else {
+                PartnerSlot slot = new PartnerSlot(pending.getSender().getId(), pending.getStartTime());
+                received.merge(slot, pending.getId(), Long::min);
+            }
+        }
 
         List<Recommendation> result = new ArrayList<>();
         for (User candidate : everyone) {
             MatchContext ctx = new MatchContext(me, candidate, wanted, schedule);
-            if (!chain.isEligible(ctx)) {
+            if (!eligibility.evaluate(ctx)) {
                 continue;
             }
             List<Instant> common = ctx.commonFreeSlots();
-            List<Instant> invited = common.stream()
-                    .filter(t -> pendingKeys.contains(key(candidate.getId(), t)))
-                    .toList();
+            List<Instant> invited = new ArrayList<>();
+            List<Recommendation.ReceivedInvitation> incoming = new ArrayList<>();
+            for (Instant start : common) {
+                PartnerSlot slot = new PartnerSlot(candidate.getId(), start);
+                if (sent.contains(slot)) {
+                    invited.add(start);
+                }
+                Long receivedId = received.get(slot);
+                if (receivedId != null) {
+                    incoming.add(new Recommendation.ReceivedInvitation(start, receivedId));
+                }
+            }
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
-                    common.get(0), common.size(), reason(candidate, wanted, common.size())));
+                    common.get(0), common.size(), reason(ctx), incoming));
         }
         result.sort(strategy.comparator());
 
@@ -114,23 +136,13 @@ public class MatchingService {
         if (schedule.slotsOf(me.getId()).isEmpty()) {
             hint = "Add some free time slots on your profile to get recommendations.";
         } else if (result.isEmpty()) {
-            hint = "Nobody who can coach " + wanted + " shares a free slot with you yet. Try adding more slots.";
+            hint = "No one shares a free hour with you for this topic or a coaching exchange yet.";
         }
         return new RecommendationResult(wanted, strategy.key(), strategies(), result, hint);
     }
 
-    private Set<String> pendingInvitationKeys(Long senderId) {
-        return invitations.findBySenderIdOrderByCreatedAtDesc(senderId).stream()
-                .filter(i -> i.getStatus() == InvitationStatus.PENDING)
-                .map(i -> key(i.getReceiver().getId(), i.getStartTime()))
-                .collect(Collectors.toSet());
-    }
-
-    private static String key(Long partnerId, Instant slot) {
-        return partnerId + "@" + slot;
-    }
-
-    private static String reason(User partner, Topic topic, int commonSlots) {
-        return "Can coach " + topic + " · " + commonSlots + " common free slot" + (commonSlots == 1 ? "" : "s");
+    private static String reason(MatchContext ctx) {
+        int count = ctx.commonFreeSlots().size();
+        return ctx.topicMatchReason() + " · " + count + " common free slot" + (count == 1 ? "" : "s");
     }
 }

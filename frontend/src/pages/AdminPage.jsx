@@ -40,7 +40,7 @@ export default function AdminPage() {
         <h2>Invitations and sessions ({invitations.length})</h2>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Practises</th><th>Interviewer</th><th>Topic</th><th>When</th><th>Status</th><th>Note</th></tr></thead>
+            <thead><tr><th>Invited by</th><th>Invited partner</th><th>Topic</th><th>When</th><th>Status</th><th>Note</th></tr></thead>
             <tbody>
               {invitations.map((i) => (
                 <tr key={i.id}><td>{i.sender.displayName}</td><td>{i.receiver.displayName}</td><td>{TOPIC_LABEL[i.topic]}</td>

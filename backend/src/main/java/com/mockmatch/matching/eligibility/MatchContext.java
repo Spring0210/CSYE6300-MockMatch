@@ -1,4 +1,4 @@
-package com.mockmatch.matching.filter;
+package com.mockmatch.matching.eligibility;
 
 import com.mockmatch.matching.ScheduleSnapshot;
 import com.mockmatch.user.Topic;
@@ -7,12 +7,13 @@ import com.mockmatch.user.User;
 import java.time.Instant;
 import java.util.List;
 
-/** The request travelling down the eligibility chain: "can {@code candidate} coach {@code requester}?" */
+/** The participants, selected practice topic and schedule for a two-way practice session. */
 public final class MatchContext {
     private final User requester;
     private final User candidate;
     private final Topic topic;
     private final ScheduleSnapshot schedule;
+    private String topicMatchReason;
     private List<Instant> commonFreeSlots = List.of();
     private String rejection;
 
@@ -33,6 +34,14 @@ public final class MatchContext {
 
     public Topic topic() {
         return topic;
+    }
+
+    public String topicMatchReason() {
+        return topicMatchReason;
+    }
+
+    void setTopicMatchReason(String reason) {
+        this.topicMatchReason = reason;
     }
 
     public ScheduleSnapshot schedule() {

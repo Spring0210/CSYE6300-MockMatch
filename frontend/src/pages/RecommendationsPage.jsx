@@ -94,7 +94,7 @@ export default function RecommendationsPage() {
       <div className="toolbar">
         <label className="inline">Practise
           <select value={query.topic} onChange={(e) => setQuery({ ...query, topic: e.target.value })}>
-            {['ALGORITHM', 'OOD'].map((t) => <option key={t} value={t}>{TOPIC_LABEL[t]}</option>)}
+            {Object.entries(TOPIC_LABEL).map(([t, label]) => <option key={t} value={t}>{label}</option>)}
           </select>
         </label>
         {strategies.length > 0 && (

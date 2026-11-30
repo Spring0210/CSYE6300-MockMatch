@@ -31,7 +31,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="card auth-card">
         <h1 className="brand-lg">MockMatch</h1>
-        <p className="muted">Find a classmate whose free time matches yours and practise Algorithm or OOD interviews.</p>
+        <p className="muted">Find a classmate with a shared free hour to practise interview questions together.</p>
         <form onSubmit={submit} className="form">
           <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
           <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>

@@ -1,4 +1,8 @@
-export const TOPIC_LABEL = { ALGORITHM: 'Algorithm', OOD: 'OOD' };
+export const TOPIC_LABEL = {
+  ALGORITHM: 'Algorithm',
+  OOD: 'OOD',
+  BQ: 'Behavioral Questions (BQ)',
+};
 
 export const STATUS_LABEL = {
   PENDING: 'Pending',

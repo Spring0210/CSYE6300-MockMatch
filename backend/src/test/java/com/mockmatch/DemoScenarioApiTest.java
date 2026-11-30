@@ -141,6 +141,42 @@ class DemoScenarioApiTest {
     }
 
     @Test
+    void behavioralPracticeWorksFromRegistrationThroughConfirmedSessionHistory() throws Exception {
+        String murphy = login("murphy");
+        JsonNode original = recommend(murphy, "earliest").get("partners").get(0);
+        String start = original.get("earliestSlot").asText();
+        send(murphy, "PUT", "/api/me/profile", Map.of("wantsToPractice", List.of("OOD", "BQ"),
+                "canCoach", List.of("ALGORITHM", "OOD"))).andExpect(status().isOk());
+
+        JsonNode partner = body(mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("email", "bq@mockmatch.dev", "displayName", "BQ Partner",
+                        "password", "password123", "wantsToPractice", List.of("BQ"), "canCoach", List.of()))))
+                .andExpect(status().isCreated()));
+        String partnerToken = partner.get("token").asText();
+        send(partnerToken, "POST", "/api/me/availability", Map.of("start", start)).andExpect(status().isCreated());
+        String path = "/api/recommendations?topic=BQ&strategy=";
+        JsonNode common = body(get(murphy, path + "earliest").andExpect(status().isOk())).get("partners");
+        assertEquals(1, common.size());
+        assertTrue(common.get(0).get("reason").asText().contains("Both want to practise BQ"));
+        assertEquals(start, common.get(0).get("earliestSlot").asText());
+
+        // The same partner can alternatively coach BQ and practise either of Murphy's two coaching topics.
+        send(partnerToken, "PUT", "/api/me/profile", Map.of("wantsToPractice", List.of("ALGORITHM", "OOD"),
+                "canCoach", List.of("BQ"))).andExpect(status().isOk());
+        JsonNode exchange = body(get(murphy, path + "most-slots").andExpect(status().isOk())).get("partners").get(0);
+        assertEquals(common.get(0).get("partnerId"), exchange.get("partnerId"));
+        assertTrue(exchange.get("reason").asText().contains("ALGORITHM or OOD"));
+
+        JsonNode invite = body(send(murphy, "POST", "/api/invitations", Map.of("receiverId",
+                exchange.get("partnerId").asLong(), "start", start, "topic", "BQ")).andExpect(status().isCreated()));
+        long id = invite.get("id").asLong();
+        send(partnerToken, "POST", "/api/invitations/" + id + "/accept", null).andExpect(status().isOk());
+        JsonNode saved = findById(body(get(murphy, "/api/invitations?box=sent").andExpect(status().isOk())), id);
+        assertEquals("BQ", saved.get("topic").asText());
+        assertEquals("CONFIRMED", saved.get("status").asText());
+    }
+
+    @Test
     void benChangingAvailabilityIsReflectedInMurphysRecommendations() throws Exception {
         String ben = login("ben");
         JsonNode benSlots = body(get(ben, "/api/me/availability").andExpect(status().isOk()));

@@ -162,7 +162,7 @@ def domain():
     tok = box("AuthToken", 20, 470, 300, stereo="entity",
               attrs=["- token : String", "- user : User", "- expiresAt : Instant"])
     role = box("Role", 470, 375, 100, stereo="enum", attrs=["USER", "ADMIN"], compact=False)
-    topic = box("Topic", 585, 375, 100, stereo="enum", attrs=["ALGORITHM", "OOD"], compact=False)
+    topic = box("Topic", 585, 375, 100, stereo="enum", attrs=["ALGORITHM", "OOD", "BQ"], compact=False)
     st = box("InvitationStatus", 470, 480, 215, stereo="enum",
              attrs=["PENDING, CONFIRMED,", "DECLINED, CANCELLED,", "EXPIRED, COMPLETED"], compact=False)
     for b in (role, topic, st):

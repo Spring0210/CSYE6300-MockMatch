@@ -3,9 +3,10 @@
 CSYE 6300 Software Design Patterns, Group 11, final project, Milestone 1 MVP.
 
 MockMatch helps students looking for software-engineering jobs book a 60-minute mock interview
-with a classmate. Students can practise **Algorithm** or **OOD** together when they share a free
-hour. They can choose the same topic or help each other with different topics. The invitation
-records the chosen topic and time. Participants can add a Zoom, Google Meet or Microsoft Teams link.
+with a classmate. Students can practise **Algorithm**, **OOD**, or **Behavioral Questions (BQ)**
+together when they share a free hour. They can choose the same topic or help each other with
+different topics. The invitation records the chosen topic and time. Participants can add a Zoom,
+Google Meet or Microsoft Teams link.
 
 | Layer | Tech |
 |-------|------|
@@ -96,9 +97,9 @@ H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
    at that time. Accepting also cancels the other pending invitations either person had for that
    time slot.
 
-To try a same-topic match, register two students who both want to practise OOD, leave their
+To try a BQ match, register two students who both want to practise Behavioral Questions, leave their
 optional help topics empty, and give them the same future start time. Open *Find partners* as
-either student, select OOD and invite the other student for that hour.
+either student, select *Behavioral Questions (BQ)* and invite the other student for that hour.
 
 ## Features (Milestone 1)
 

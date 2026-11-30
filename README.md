@@ -133,7 +133,7 @@ either student, select *Behavioral Questions (BQ)* and invite the other student 
 |---------|-------|--------------|
 | **State** | `backend/.../invitation/state/` | One class per status. Each state allows only its own transitions and decides which buttons the UI shows (`allowedActions`). |
 | **Strategy** | `backend/.../matching/strategy/` | `EarliestAvailableStrategy` and `MostCommonSlotsStrategy` rank the same eligible partners differently; switchable at runtime. |
-| **Chain of Responsibility** | `backend/.../matching/filter/` | Checks student eligibility, a shared practice topic or complementary help topics, and a common free hour. Recommendations and new invitations use the same chain. |
+| **Decorator** | `backend/.../matching/eligibility/` | Wraps the basic student check with topic and availability checks. Recommendations and invitations use the same composition and return the first rejection. |
 | **Builder** | `Invitation.builder()` | The only way to create an invitation; sets the 60-minute end time and validates required fields. |
 | **Factory Method** | `backend/.../user/AccountFactory` | `StudentAccountFactory` (public sign-up) and `AdminAccountFactory` (seeded) share one account-creation algorithm. |
 

@@ -3,8 +3,8 @@ package com.mockmatch.matching;
 import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
-import com.mockmatch.matching.filter.EligibilityChain;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.matching.eligibility.PartnerEligibility;
 import com.mockmatch.matching.strategy.RankingStrategy;
 import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.Topic;
@@ -27,16 +27,16 @@ public class MatchingService {
     private final UserRepository users;
     private final AvailabilityRepository slots;
     private final InvitationRepository invitations;
-    private final EligibilityChain chain;
+    private final PartnerEligibility eligibility;
     private final Map<String, RankingStrategy> strategies = new LinkedHashMap<>();
     private final Clock clock;
 
     public MatchingService(UserRepository users, AvailabilityRepository slots, InvitationRepository invitations,
-                           EligibilityChain chain, List<RankingStrategy> strategyBeans, Clock clock) {
+                           PartnerEligibility eligibility, List<RankingStrategy> strategyBeans, Clock clock) {
         this.users = users;
         this.slots = slots;
         this.invitations = invitations;
-        this.chain = chain;
+        this.eligibility = eligibility;
         this.clock = clock;
         strategyBeans.forEach(s -> strategies.put(s.key(), s));
     }
@@ -70,11 +70,11 @@ public class MatchingService {
                 invitations.findActiveFor(InvitationStatus.CONFIRMED, userIds, now));
     }
 
-    /** Runs the eligibility chain for one pair (also used to validate new invitations). */
+    /** Applies the same decorated criteria when someone invites a recommended partner. */
     public MatchContext evaluate(User requester, User candidate, Topic topic) {
         MatchContext ctx = new MatchContext(requester, candidate, topic,
                 snapshot(List.of(requester.getId(), candidate.getId())));
-        chain.isEligible(ctx);
+        eligibility.evaluate(ctx);
         return ctx;
     }
 
@@ -96,7 +96,7 @@ public class MatchingService {
         List<Recommendation> result = new ArrayList<>();
         for (User candidate : everyone) {
             MatchContext ctx = new MatchContext(me, candidate, wanted, schedule);
-            if (!chain.isEligible(ctx)) {
+            if (!eligibility.evaluate(ctx)) {
                 continue;
             }
             List<Instant> common = ctx.commonFreeSlots();

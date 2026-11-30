@@ -14,7 +14,7 @@ import java.util.TreeSet;
 
 /**
  * Read-only picture of everyone's future availability and confirmed sessions, loaded once per
- * request so the filter chain does not hit the database for every candidate.
+ * request so eligibility can be evaluated without a query for every candidate.
  */
 public final class ScheduleSnapshot {
     private final Map<Long, NavigableSet<Instant>> freeSlots = new HashMap<>();

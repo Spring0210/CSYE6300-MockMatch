@@ -4,7 +4,7 @@ import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.InvitationDtos.CreateInvitationRequest;
 import com.mockmatch.invitation.InvitationDtos.InvitationView;
 import com.mockmatch.matching.MatchingService;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
 import com.mockmatch.user.User;
 import com.mockmatch.user.UserRepository;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -46,7 +46,7 @@ public class InvitationService {
         if (!req.start().isAfter(now)) {
             throw ApiException.badRequest("Choose a time slot in the future");
         }
-        // Re-run the same eligibility chain the recommendation page used.
+        // Recheck eligibility against current profiles and bookings.
         MatchContext ctx = matching.evaluate(sender, receiver, req.topic());
         if (ctx.rejection() != null) {
             throw ApiException.conflict(ctx.rejection());

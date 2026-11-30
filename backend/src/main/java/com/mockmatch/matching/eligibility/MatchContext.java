@@ -1,4 +1,4 @@
-package com.mockmatch.matching.filter;
+package com.mockmatch.matching.eligibility;
 
 import com.mockmatch.matching.ScheduleSnapshot;
 import com.mockmatch.user.Topic;

@@ -1,5 +1,9 @@
 package com.mockmatch.config;
 
+import com.mockmatch.matching.eligibility.AvailabilityEligibilityDecorator;
+import com.mockmatch.matching.eligibility.PartnerEligibility;
+import com.mockmatch.matching.eligibility.StudentEligibility;
+import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -9,6 +13,11 @@ import java.time.Clock;
 
 @Configuration
 public class AppConfig {
+
+    @Bean
+    public PartnerEligibility partnerEligibility() {
+        return new AvailabilityEligibilityDecorator(new TopicEligibilityDecorator(new StudentEligibility()));
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {

@@ -1,10 +1,13 @@
 package com.mockmatch;
 
+import com.mockmatch.config.AppConfig;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.matching.Recommendation;
 import com.mockmatch.matching.ScheduleSnapshot;
-import com.mockmatch.matching.filter.EligibilityChain;
-import com.mockmatch.matching.filter.MatchContext;
+import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.matching.eligibility.PartnerEligibility;
+import com.mockmatch.matching.eligibility.StudentEligibility;
+import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
 import com.mockmatch.matching.strategy.EarliestAvailableStrategy;
 import com.mockmatch.matching.strategy.MostCommonSlotsStrategy;
 import com.mockmatch.profile.AvailabilitySlot;
@@ -29,7 +32,7 @@ class MatchingRulesTest {
     private final User ben = TestUsers.student(2, "Ben", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
     private final User kevin = TestUsers.student(3, "Kevin", Set.of(Topic.ALGORITHM), Set.of(Topic.OOD));
     private final User algoOnly = TestUsers.student(4, "Ada", Set.of(Topic.ALGORITHM), Set.of(Topic.ALGORITHM));
-    private final EligibilityChain chain = new EligibilityChain();
+    private final PartnerEligibility eligibility = new AppConfig().partnerEligibility();
 
     private List<AvailabilitySlot> slots() {
         List<AvailabilitySlot> s = new ArrayList<>();
@@ -42,12 +45,12 @@ class MatchingRulesTest {
 
     private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
         MatchContext ctx = new MatchContext(murphy, candidate, Topic.OOD, snapshot);
-        chain.isEligible(ctx);
+        eligibility.evaluate(ctx);
         return ctx;
     }
 
     @Test
-    void chainComputesCommonSlotsAndExplainsRejections() {
+    void decoratedEligibilityComputesCommonSlotsAndExplainsRejections() {
         ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
         assertNull(run(ben, snap).rejection());
         assertEquals(List.of(tonight), run(ben, snap).commonFreeSlots());
@@ -115,9 +118,13 @@ class MatchingRulesTest {
     }
 
     @Test
-    void noCommonSlotMeansRejected() {
+    void availabilityDecoratorAddsASharedHourRequirementToATopicMatch() {
         ScheduleSnapshot snap = new ScheduleSnapshot(List.of(new AvailabilitySlot(murphy, tonight),
                 new AvailabilitySlot(kevin, t19)), List.of());
+        PartnerEligibility topicEligibility = new TopicEligibilityDecorator(new StudentEligibility());
+        MatchContext topicMatch = new MatchContext(murphy, kevin, Topic.OOD, snap);
+        assertTrue(topicEligibility.evaluate(topicMatch));
+        assertNotNull(topicMatch.topicMatchReason());
         assertEquals("No common free time slot with Kevin", run(kevin, snap).rejection());
     }
 

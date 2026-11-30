@@ -1,6 +1,6 @@
 import { TOPIC_LABEL } from '../format.js';
 
-export default function TopicPicker({ value, onChange, name }) {
+export default function TopicPicker({ value, onChange, name, disabled }) {
   const toggle = (t) => {
     const next = value.includes(t) ? value.filter((x) => x !== t) : [...value, t];
     onChange(next);
@@ -9,7 +9,7 @@ export default function TopicPicker({ value, onChange, name }) {
     <div className="chips" role="group" aria-label={name}>
       {Object.entries(TOPIC_LABEL).map(([t, label]) => (
         <label key={t} className={`chip toggle ${value.includes(t) ? 'on' : ''}`}>
-          <input type="checkbox" checked={value.includes(t)} onChange={() => toggle(t)} />
+          <input type="checkbox" checked={value.includes(t)} onChange={() => toggle(t)} disabled={disabled} />
           {label}
         </label>
       ))}

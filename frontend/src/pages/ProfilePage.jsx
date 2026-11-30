@@ -23,6 +23,11 @@ export default function ProfilePage() {
   const [slots, setSlots] = useState([]);
   const [slotForm, setSlotForm] = useState(nextHourDefaults());
   const [msg, setMsg] = useState({ kind: 'success', text: '' });
+  const [topicMessage, setTopicMessage] = useState(null);
+  const [savingTopics, setSavingTopics] = useState(false);
+
+  const dirty = JSON.stringify([...wants].sort()) !== JSON.stringify([...user.wantsToPractice].sort())
+    || JSON.stringify([...coaches].sort()) !== JSON.stringify([...user.canCoach].sort());
 
   const loadSlots = () => api.slots().then(setSlots).catch((e) => setMsg({ kind: 'error', text: e.message }));
   useEffect(() => {
@@ -30,11 +35,20 @@ export default function ProfilePage() {
   }, []);
 
   const saveTopics = async () => {
+    if (savingTopics) return;
+    if (!dirty) {
+      setTopicMessage({ kind: 'info', text: 'Practice preferences are already saved.' });
+      return;
+    }
+    setSavingTopics(true);
+    setTopicMessage(null);
     try {
       setUser(await api.updateProfile({ wantsToPractice: wants, canCoach: coaches }));
-      setMsg({ kind: 'success', text: 'Practice preferences saved.' });
+      setTopicMessage({ kind: 'success', text: 'Practice preferences saved.' });
     } catch (e) {
-      setMsg({ kind: 'error', text: e.message });
+      setTopicMessage({ kind: 'error', text: `Could not save practice preferences. ${e.message}` });
+    } finally {
+      setSavingTopics(false);
     }
   };
 
@@ -61,9 +75,6 @@ export default function ProfilePage() {
     }
   };
 
-  const dirty = JSON.stringify([...wants].sort()) !== JSON.stringify([...user.wantsToPractice].sort())
-    || JSON.stringify([...coaches].sort()) !== JSON.stringify([...user.canCoach].sort());
-
   return (
     <div className="page">
       <h1>My practice profile</h1>
@@ -74,14 +85,27 @@ export default function ProfilePage() {
         <div className="grid-2">
           <div>
             <h3>I want to practise</h3>
-            <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
+            <TopicPicker value={wants} name="I want to practise" disabled={savingTopics}
+              onChange={(topics) => {
+                setWants(topics);
+                setTopicMessage(null);
+              }} />
           </div>
           <div>
             <h3>Topics I can help a partner practise (optional)</h3>
-            <TopicPicker value={coaches} onChange={setCoaches} name="Topics I can help a partner practise (optional)" />
+            <TopicPicker value={coaches} name="Topics I can help a partner practise (optional)" disabled={savingTopics}
+              onChange={(topics) => {
+                setCoaches(topics);
+                setTopicMessage(null);
+              }} />
           </div>
         </div>
-        <button className="btn primary" onClick={saveTopics} disabled={!dirty}>Save preferences</button>
+        <button type="button" className="btn primary" onClick={saveTopics} disabled={savingTopics}>
+          {savingTopics ? 'Saving…' : 'Save preferences'}
+        </button>
+        {topicMessage && (
+          <Notice kind={topicMessage.kind} onClose={() => setTopicMessage(null)}>{topicMessage.text}</Notice>
+        )}
       </section>
 
       <section className="card">

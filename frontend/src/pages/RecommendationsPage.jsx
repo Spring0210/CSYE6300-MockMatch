@@ -1,41 +1,92 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Notice from '../components/Notice.jsx';
 import { TOPIC_LABEL, formatSlot } from '../format.js';
 
-export default function RecommendationsPage() {
-  const { user } = useAuth();
-  const [topic, setTopic] = useState(user.wantsToPractice[0] || 'ALGORITHM');
-  const [strategy, setStrategy] = useState('earliest');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [draft, setDraft] = useState(null); // { partner, slot }
+function InviteDialog({ draft, onClose, onFinish }) {
+  const dialog = useRef(null);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
-  const load = useCallback(() => {
-    setError('');
-    api.recommendations(topic, strategy).then(setData).catch((e) => setError(e.message));
-  }, [topic, strategy]);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
-  useEffect(load, [load]);
-
-  const sendInvite = async () => {
+  const sendInvite = async (event) => {
+    event.preventDefault();
+    if (sending) return;
     setSending(true);
+    setError('');
     try {
-      await api.invite({ receiverId: draft.partner.partnerId, topic, start: draft.slot, message });
-      setSuccess(`Invitation sent to ${draft.partner.displayName} for ${formatSlot(draft.slot)}.`);
-      setDraft(null);
-      setMessage('');
-      load();
+      await api.invite({ receiverId: draft.partnerId, topic: draft.topic, start: draft.start, message });
+      onFinish('success', `Invitation sent to ${draft.displayName} for ${formatSlot(draft.start)}.`);
     } catch (e) {
-      setError(e.message);
-    } finally {
-      setSending(false);
+      if (e.status === 409) {
+        onFinish('error', e.message);
+      } else {
+        setError(e.message);
+        setSending(false);
+      }
     }
+  };
+
+  return (
+    <dialog ref={dialog} className="invite-dialog" aria-labelledby="invite-title"
+      onCancel={(e) => { e.preventDefault(); if (!sending) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && !sending) onClose(); }}>
+      <form className="card dialog" onSubmit={sendInvite}>
+        <h2 id="invite-title">Invite {draft.displayName}</h2>
+        <p><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · {formatSlot(draft.start)} · 60 minutes</p>
+        <p className="muted small">You and {draft.displayName} will take turns interviewing each other.</p>
+        <Notice>{error}</Notice>
+        <label className="form">Message (optional)
+          <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
+            disabled={sending} />
+        </label>
+        <div className="row end">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={sending}>Cancel</button>
+          <button className="btn primary" disabled={sending}>{sending ? 'Sending…' : 'Send invitation'}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+export default function RecommendationsPage() {
+  const { user } = useAuth();
+  const [query, setQuery] = useState(() => ({ topic: user.wantsToPractice[0] || 'ALGORITHM', strategy: 'earliest' }));
+  const [result, setResult] = useState(null);
+  const [strategies, setStrategies] = useState([]);
+  const [draft, setDraft] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api.recommendations(query.topic, query.strategy).then((data) => {
+      if (active) {
+        setStrategies(data.strategies);
+        setResult({ query, data });
+      }
+    }).catch((e) => {
+      if (active) setResult({ query, error: e.message });
+    });
+    return () => { active = false; };
+  }, [query]);
+
+  // Hide previous results immediately, even when refreshing the same topic and strategy.
+  const current = result?.query === query ? result : null;
+  const data = current?.data;
+  const refresh = () => setQuery((previous) => ({ ...previous }));
+
+  const finishInvite = (kind, text) => {
+    setDraft(null);
+    setNotice({ kind, text });
+    refresh();
   };
 
   return (
@@ -43,23 +94,26 @@ export default function RecommendationsPage() {
       <h1>Find a practice partner</h1>
       <div className="toolbar">
         <label className="inline">Practise
-          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <select value={query.topic} onChange={(e) => setQuery({ ...query, topic: e.target.value })}>
             {['ALGORITHM', 'OOD'].map((t) => <option key={t} value={t}>{TOPIC_LABEL[t]}</option>)}
           </select>
         </label>
-        <div className="segmented" role="tablist" aria-label="Ranking strategy">
-          {(data?.strategies || []).map((s) => (
-            <button key={s.key} role="tab" aria-selected={strategy === s.key}
-              className={strategy === s.key ? 'on' : ''} onClick={() => setStrategy(s.key)} title={s.description}>
-              {s.label}
-            </button>
-          ))}
-        </div>
+        {strategies.length > 0 && (
+          <div className="segmented" role="group" aria-label="Ranking strategy">
+            {strategies.map((s) => (
+              <button key={s.key} aria-pressed={query.strategy === s.key} className={query.strategy === s.key ? 'on' : ''}
+                onClick={() => setQuery({ ...query, strategy: s.key })} title={s.description}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className="btn ghost small" onClick={refresh} disabled={!current}>Refresh</button>
       </div>
-      {data && <p className="muted small">{data.strategies.find((s) => s.key === strategy)?.description}</p>}
-
-      <Notice onClose={() => setError('')}>{error}</Notice>
-      <Notice kind="success" onClose={() => setSuccess('')}>{success}</Notice>
+      <p className="muted small">{strategies.find((s) => s.key === query.strategy)?.description}</p>
+      {!current && <p className="muted" role="status">Loading recommendations…</p>}
+      <Notice>{current?.error}</Notice>
+      {notice && <Notice kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Notice>}
       {data?.hint && (
         <Notice kind="info">
           {data.hint} <Link to="/profile">Update my profile</Link>
@@ -81,7 +135,7 @@ export default function RecommendationsPage() {
                 const invited = p.invitedSlots.includes(s);
                 return (
                   <button key={s} className="btn slot" disabled={invited}
-                    onClick={() => setDraft({ partner: p, slot: s })}>
+                    onClick={() => setDraft({ partnerId: p.partnerId, displayName: p.displayName, topic: data.topic, start: s })}>
                     {formatSlot(s)}{invited ? ' · invited' : ''}
                   </button>
                 );
@@ -90,26 +144,7 @@ export default function RecommendationsPage() {
           </li>
         ))}
       </ol>
-
-      {draft && (
-        <div className="overlay" onClick={() => setDraft(null)}>
-          <div className="card dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h2>Invite {draft.partner.displayName}</h2>
-            <p><b>{TOPIC_LABEL[topic]}</b> mock interview · {formatSlot(draft.slot)} · 60 minutes</p>
-            <p className="muted small">{draft.partner.displayName} will be your interviewer.</p>
-            <label className="form">Message (optional)
-              <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
-                placeholder="e.g. I'd like to try a parking-lot design question." />
-            </label>
-            <div className="row end">
-              <button className="btn ghost" onClick={() => setDraft(null)}>Cancel</button>
-              <button className="btn primary" onClick={sendInvite} disabled={sending}>
-                {sending ? 'Sending…' : 'Send invitation'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {draft && <InviteDialog draft={draft} onClose={() => setDraft(null)} onFinish={finishInvite} />}
     </div>
   );
 }

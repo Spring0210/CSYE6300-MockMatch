@@ -1,7 +1,6 @@
 package com.mockmatch.matching;
 
 import com.mockmatch.common.ApiException;
-import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
 import com.mockmatch.matching.filter.EligibilityChain;
@@ -106,15 +105,17 @@ public class MatchingService {
                     .toList();
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
-                    common.get(0), common.size(), reason(candidate, wanted, common.size())));
+                    common.get(0), common.size(), reason(ctx)));
         }
         result.sort(strategy.comparator());
 
         String hint = null;
-        if (schedule.slotsOf(me.getId()).isEmpty()) {
+        if (me.getCanCoach().isEmpty()) {
+            hint = "Choose a topic you can coach on your profile so you can take turns interviewing.";
+        } else if (schedule.slotsOf(me.getId()).isEmpty()) {
             hint = "Add some free time slots on your profile to get recommendations.";
         } else if (result.isEmpty()) {
-            hint = "Nobody who can coach " + wanted + " shares a free slot with you yet. Try adding more slots.";
+            hint = "No partner matches both your topics and a shared free hour yet. Check your topics and availability.";
         }
         return new RecommendationResult(wanted, strategy.key(), strategies(), result, hint);
     }
@@ -130,7 +131,10 @@ public class MatchingService {
         return partnerId + "@" + slot;
     }
 
-    private static String reason(User partner, Topic topic, int commonSlots) {
-        return "Can coach " + topic + " · " + commonSlots + " common free slot" + (commonSlots == 1 ? "" : "s");
+    private static String reason(MatchContext ctx) {
+        String returnTopics = ctx.topicsToCoachInReturn().stream().map(Topic::name).collect(Collectors.joining(" or "));
+        int count = ctx.commonFreeSlots().size();
+        return "Can coach you on " + ctx.topic() + " · You can coach them on " + returnTopics
+                + " · " + count + " common free slot" + (count == 1 ? "" : "s");
     }
 }

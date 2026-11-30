@@ -40,7 +40,7 @@ function SessionCard({ inv, onChanged, onError }) {
           <h2>{sent ? `You invited ${other.displayName}` : `${other.displayName} invited you`}</h2>
           <p className="muted small">
             {TOPIC_LABEL[inv.topic]} · {formatRange(inv.start, inv.end)} ·{' '}
-            {sent ? `${other.displayName} interviews you` : 'you are the interviewer'}
+            {sent ? `${other.displayName} interviews you first` : 'You interview first'}, then you swap roles
           </p>
         </div>
         <StatusBadge status={inv.status} />

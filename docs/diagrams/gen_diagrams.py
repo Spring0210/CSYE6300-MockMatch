@@ -367,15 +367,20 @@ def chain_pattern():
                      "# passes(ctx) : boolean {abstract}", "# rejectionMessage(ctx) {abstract}"])
     ctx = box("MatchContext", 680, 40, 190,
               attrs=["requester : User", "candidate : User", "topic : Topic", "commonFreeSlots", "rejection : String"])
-    names = ["NotSelfFilter", "StudentAccountFilter", "CanCoachTopicFilter", "CommonFreeSlotFilter"]
-    sub = [box(n, 40 + i * 210, 245, 195) for i, n in enumerate(names)]
+    handlers = [("NotSelfFilter", 125), ("StudentAccountFilter", 182), ("CanCoachTopicFilter", 174),
+                ("ReciprocalTopicFilter", 190), ("CommonFreeSlotFilter", 182)]
+    sub = []
+    x = 6
+    for name, width in handlers:
+        sub.append(box(name, x, 245, width))
+        x += width + 6
     check(B.values())
     P = [edge([client.right(.4), (h.x, client.right(.4)[1])], "assoc", "head", (270, client.right(.4)[1] - 6), "middle"),
          tree(h, sub, bar=h.y + h.h + 25),
          f'<path d="M{h.x + h.w * .7},{h.y} V{h.y - 16} H{h.x + h.w * .92} V{h.y}" fill="none" stroke="{INK}" stroke-width="1.1" marker-end="url(#open)"/>',
          text(h.x + h.w * .81, h.y - 21, "next", "middle"),
          edge([h.right(.4), (ctx.x, h.right(.4)[1])], "dep", "inspects", (655, h.right(.4)[1] - 6), "middle")]
-    P.append(text(40, 300, "Order: NotSelf → StudentAccount → CanCoachTopic → CommonFreeSlot (the first failing filter stops the chain)",
+    P.append(text(20, 300, "NotSelf → StudentAccount → CanCoachTopic → ReciprocalTopic → CommonFreeSlot",
                   size=11, italic=True))
     W, H = 890, 315
     return svg(W, H, P + [b.svg() for b in B.values()])

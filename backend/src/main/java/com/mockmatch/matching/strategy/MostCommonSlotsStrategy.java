@@ -30,6 +30,7 @@ public class MostCommonSlotsStrategy implements RankingStrategy {
     public Comparator<Recommendation> comparator() {
         return Comparator.comparingInt(Recommendation::commonSlotCount).reversed()
                 .thenComparing(Recommendation::earliestSlot)
-                .thenComparing(Recommendation::displayName, String.CASE_INSENSITIVE_ORDER);
+                .thenComparing(Recommendation::displayName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Recommendation::partnerId);
     }
 }

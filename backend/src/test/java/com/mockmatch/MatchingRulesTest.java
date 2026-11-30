@@ -59,12 +59,40 @@ class MatchingRulesTest {
     }
 
     @Test
+    void bothStudentsMustBeAbleToCoachWhenTheySwapRoles() {
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
+        ben.updateProfile(null, null, Set.of(Topic.OOD), null);
+        assertEquals("You cannot coach a topic Ben wants to practise", run(ben, snap).rejection());
+
+        ben.updateProfile(null, null, Set.of(Topic.OOD, Topic.ALGORITHM), null);
+        MatchContext eligible = run(ben, snap);
+        assertNull(eligible.rejection());
+        assertEquals(List.of(Topic.ALGORITHM), eligible.topicsToCoachInReturn());
+
+        murphy.updateProfile(null, null, null, Set.of());
+        assertNotNull(run(ben, snap).rejection());
+    }
+
+    @Test
     void confirmedSessionsRemoveBusySlots() {
         Invitation kevinBusy = Invitation.builder().from(algoOnly).to(kevin).topic(Topic.OOD).startingAt(t19)
                 .createdAt(tonight.minusSeconds(86400)).build();
         kevinBusy.accept(3L, tonight.minusSeconds(3600));
         ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of(kevinBusy));
         assertEquals(List.of(t20, t21), run(kevin, snap).commonFreeSlots());
+    }
+
+    @Test
+    void partialOverlapOnEitherSideBlocksAnHourButAdjacentBookingsDoNot() {
+        Invitation murphyBusy = Invitation.builder().from(murphy).to(ben).topic(Topic.OOD)
+                .startingAt(t19.minusSeconds(1800)).createdAt(tonight).build();
+        murphyBusy.accept(ben.getId(), tonight);
+        Invitation kevinBusy = Invitation.builder().from(algoOnly).to(kevin).topic(Topic.OOD)
+                .startingAt(t21).createdAt(tonight).build();
+        kevinBusy.accept(kevin.getId(), tonight);
+
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of(murphyBusy, kevinBusy));
+        assertEquals(List.of(t20), run(kevin, snap).commonFreeSlots());
     }
 
     @Test
@@ -86,5 +114,17 @@ class MatchingRulesTest {
         assertEquals("Ben", list.get(0).displayName());
         list.sort(new MostCommonSlotsStrategy().comparator());
         assertEquals("Kevin", list.get(0).displayName());
+    }
+
+    @Test
+    void rankingTiesBetweenStudentsWithTheSameNameUseTheirIds() {
+        Recommendation lowerId = new Recommendation(2L, "Alex", "UTC", Set.of(), Set.of(),
+                List.of(tonight), List.of(), tonight, 1, "");
+        Recommendation higherId = new Recommendation(3L, "alex", "UTC", Set.of(), Set.of(),
+                List.of(tonight), List.of(), tonight, 1, "");
+        for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy())) {
+            assertEquals(List.of(lowerId, higherId),
+                    List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());
+        }
     }
 }

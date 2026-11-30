@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -94,6 +95,29 @@ class DemoScenarioApiTest {
         JsonNode most = recommend(murphy, "most-slots");
         assertEquals("Kevin", most.get("partners").get(0).get("displayName").asText());
         assertEquals(3, most.get("partners").get(0).get("commonSlotCount").asInt());
+    }
+
+    @Test
+    void changingPracticeTopicsInvalidatesARecommendationAndItsInvitation() throws Exception {
+        String murphy = login("murphy");
+        JsonNode ben = recommend(murphy, "earliest").get("partners").get(0);
+        assertEquals("Ben", ben.get("displayName").asText());
+        assertTrue(ben.get("reason").asText().contains("OOD"));
+        assertTrue(ben.get("reason").asText().contains("ALGORITHM"));
+
+        // Ben can still coach OOD, but Murphy can only coach Algorithm in return.
+        send(login("ben"), "PUT", "/api/me/profile", Map.of("wantsToPractice", List.of("OOD")))
+                .andExpect(status().isOk());
+        for (String strategy : List.of("earliest", "most-slots")) {
+            JsonNode partners = recommend(murphy, strategy).get("partners");
+            assertEquals(1, partners.size());
+            assertEquals("Kevin", partners.get(0).get("displayName").asText());
+        }
+
+        send(murphy, "POST", "/api/invitations", Map.of("receiverId", ben.get("partnerId").asLong(),
+                "topic", "OOD", "start", ben.get("commonSlots").get(0).asText()))
+                .andExpect(status().isConflict());
+        assertEquals(0, body(get(murphy, "/api/invitations?box=sent").andExpect(status().isOk())).size());
     }
 
     @Test

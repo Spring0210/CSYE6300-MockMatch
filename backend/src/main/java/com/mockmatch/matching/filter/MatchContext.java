@@ -7,7 +7,7 @@ import com.mockmatch.user.User;
 import java.time.Instant;
 import java.util.List;
 
-/** The request travelling down the eligibility chain: "can {@code candidate} coach {@code requester}?" */
+/** The participants, selected practice topic and schedule for a two-way practice session. */
 public final class MatchContext {
     private final User requester;
     private final User candidate;
@@ -33,6 +33,10 @@ public final class MatchContext {
 
     public Topic topic() {
         return topic;
+    }
+
+    public List<Topic> topicsToCoachInReturn() {
+        return candidate.getWantsToPractice().stream().filter(requester::canCoach).toList();
     }
 
     public ScheduleSnapshot schedule() {

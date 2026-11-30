@@ -1,10 +1,11 @@
 # MockMatch: Peer Mock Interview Matching
 
-CSYE 6300 Software Design Patterns, final project, Milestone 1 MVP.
+CSYE 6300 Software Design Patterns, Group 11, final project, Milestone 1 MVP.
 
-MockMatch helps students looking for software-engineering jobs find a classmate whose free time
-matches theirs and who can interview them on a chosen question type, then book a 60-minute mock
-interview. Version 1 supports **Algorithm** and **OOD** interviews. The video call happens on Zoom,
+MockMatch helps students looking for software-engineering jobs find a classmate for a 60-minute
+mock interview. Both students list the same free hour and can coach each other on a topic they
+want to practise. They take turns interviewing each other on **Algorithm** or **OOD**.
+The video call happens on Zoom,
 Google Meet or Microsoft Teams; the platform stores the meeting link.
 
 | Layer | Tech |
@@ -12,7 +13,7 @@ Google Meet or Microsoft Teams; the platform stores the meeting link.
 | Backend | Java 17, Spring Boot 3.4 (Web, Data JPA, Validation), BCrypt |
 | Frontend | React 18 + Vite 5, React Router |
 | Database | MySQL 8 (default) or in-memory H2 (zero-setup mode) |
-| Tests | JUnit 5, Spring Boot Test + MockMvc (19 tests) |
+| Tests | JUnit 5, Spring Boot Test + MockMvc |
 
 ## Requirements
 
@@ -55,7 +56,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -80,13 +81,14 @@ The login page has one-click buttons for them.
 | kevin@mockmatch.dev | Algorithm | OOD | tomorrow 19:00, 20:00, 21:00 |
 | admin@mockmatch.dev | (administrator) | | |
 
-Times are generated in `America/New_York` (`mockmatch.demo-timezone`). To reset the demo, drop the
-database and restart the backend: `mysql -uroot -e "DROP DATABASE mockmatch"`.
+Times are generated in `America/New_York` (`mockmatch.demo-timezone`). Restarting the backend in
+H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
 
 ### Acceptance scenario
 
-1. **Strategy.** Log in as Murphy and open *Find partners* (OOD). With *Earliest available*, Ben is #1
-   (free tonight, 1 common slot). Switch to *Most common slots*: Kevin becomes #1 (3 common slots).
+1. **Strategy.** Log in as Murphy and open *Find partners* (OOD). Ben and Kevin can both coach Murphy
+   on OOD, and Murphy can coach each of them on Algorithm. With *Earliest available*, Ben is #1
+   (1 common slot). Switch to *Most common slots* and Kevin becomes #1 (3 common slots).
 2. **Invite.** Click Ben's tonight slot and Kevin's tomorrow 19:00 slot and send both invitations.
 3. **State.** Log in as Ben, open *My sessions*, accept, and add a Zoom link. Log in as Kevin and
    decline. Murphy now sees Ben's session *Confirmed* with the link, and Kevin's *Declined* with no
@@ -99,7 +101,8 @@ database and restart the backend: `mysql -uroot -e "DROP DATABASE mockmatch"`.
 
 * Register / log in / log out (token auth, BCrypt passwords). Roles: user and administrator.
 * One profile page: *what I want to practise*, *what I can coach*, *when I'm free* (60-minute slots, stored in UTC, shown in local time).
-* Partner recommendations with a reason ("Can coach OOD · 3 common free slots") and two switchable rankings.
+* Partner recommendations show what each person can coach and how many free hours they share.
+  Changing the ranking reorders the same eligible partners.
 * Send an invitation for a common free slot, with an optional message.
 * Receiver accepts or declines; sender can withdraw; either participant can cancel a confirmed session before it starts.
 * Confirmed sessions: either participant adds or changes the meeting link (Zoom / Meet / Teams only).
@@ -125,7 +128,7 @@ database and restart the backend: `mysql -uroot -e "DROP DATABASE mockmatch"`.
 |---------|-------|--------------|
 | **State** | `backend/.../invitation/state/` | One class per status. Each state allows only its own transitions and decides which buttons the UI shows (`allowedActions`). |
 | **Strategy** | `backend/.../matching/strategy/` | `EarliestAvailableStrategy` and `MostCommonSlotsStrategy` rank the same eligible partners differently; switchable at runtime. |
-| **Chain of Responsibility** | `backend/.../matching/filter/` | Eligibility rules as a chain: not yourself → student accounts → can coach the topic → has a common free slot. Used both for recommendations and to validate new invitations. |
+| **Chain of Responsibility** | `backend/.../matching/filter/` | Checks that two distinct students can coach each other and share a future 60-minute slot free of confirmed bookings. Recommendations and new invitations use the same chain. |
 | **Builder** | `Invitation.builder()` | The only way to create an invitation; sets the 60-minute end time and validates required fields. |
 | **Factory Method** | `backend/.../user/AccountFactory` | `StudentAccountFactory` (public sign-up) and `AdminAccountFactory` (seeded) share one account-creation algorithm. |
 

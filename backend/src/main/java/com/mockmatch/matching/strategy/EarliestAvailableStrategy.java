@@ -30,6 +30,7 @@ public class EarliestAvailableStrategy implements RankingStrategy {
     public Comparator<Recommendation> comparator() {
         return Comparator.comparing(Recommendation::earliestSlot)
                 .thenComparing(Comparator.comparingInt(Recommendation::commonSlotCount).reversed())
-                .thenComparing(Recommendation::displayName, String.CASE_INSENSITIVE_ORDER);
+                .thenComparing(Recommendation::displayName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Recommendation::partnerId);
     }
 }

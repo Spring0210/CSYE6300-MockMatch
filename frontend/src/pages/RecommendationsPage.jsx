@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import Notice from '../components/Notice.jsx';
 import { TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
 
+// Native <dialog>-based modal for composing and sending an invitation to a recommended partner.
 function InviteDialog({ draft, onClose, onFinish }) {
   const dialog = useRef(null);
   const [message, setMessage] = useState('');
@@ -57,6 +58,7 @@ function InviteDialog({ draft, onClose, onFinish }) {
   );
 }
 
+// Ranked partner suggestions for a chosen topic/strategy, with inline invite and optimistic refresh after sending.
 export default function RecommendationsPage() {
   const { user } = useAuth();
   const [query, setQuery] = useState(() => ({ topic: user.wantsToPractice[0] || 'ALGORITHM', strategy: 'earliest' }));

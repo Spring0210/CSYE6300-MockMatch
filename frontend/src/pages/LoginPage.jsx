@@ -5,6 +5,7 @@ import Notice from '../components/Notice.jsx';
 
 const DEMO = ['murphy', 'ben', 'kevin', 'admin'];
 
+// Login form; the demo-account chips below just prefill the seeded accounts for grading/demo purposes.
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();

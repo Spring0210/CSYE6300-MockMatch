@@ -8,6 +8,8 @@ import RecommendationsPage from './pages/RecommendationsPage.jsx';
 import SessionsPage from './pages/SessionsPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 
+// Route guard: redirects to /login while unauthenticated, or to / when an admin-only route
+// is hit by a non-admin.
 function RequireAuth({ children, admin = false }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="page muted">Loading…</div>;
@@ -16,6 +18,7 @@ function RequireAuth({ children, admin = false }) {
   return children;
 }
 
+// Default landing route: sends admins to the oversight page, everyone else to recommendations.
 function Home() {
   const { user } = useAuth();
   return <Navigate to={user?.role === 'ADMIN' ? '/admin' : '/partners'} replace />;

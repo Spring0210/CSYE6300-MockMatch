@@ -14,6 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
         this.authInterceptor = authInterceptor;
     }
 
+    /** There's no Spring Security filter chain here; auth is enforced solely by this interceptor. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)

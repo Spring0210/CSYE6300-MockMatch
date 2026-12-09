@@ -3,6 +3,7 @@ package com.mockmatch.user;
 import java.time.Instant;
 import java.util.Set;
 
+/** Public-facing projection of a User; omits the password hash and other internal fields. */
 public record UserView(Long id, String email, String displayName, Role role, String timezone,
                        Set<Topic> wantsToPractice, Set<Topic> canCoach, Instant createdAt) {
 

@@ -11,6 +11,7 @@ const TABS = [
   { key: 'sent', label: 'Sent' },
 ];
 
+// Single invitation/session row with its status-dependent set of allowed actions (accept/decline/etc).
 function SessionCard({ inv, selected, onChanged, onError }) {
   const card = useRef(null);
   const [mode, setMode] = useState(null); // 'decline' | 'cancel' | 'link'
@@ -97,11 +98,13 @@ function SessionCard({ inv, selected, onChanged, onError }) {
   );
 }
 
+// Lists the signed-in user's invitations/sessions, split into active and history, filterable by tab.
 export default function SessionsPage() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('invitation');
   const box = params.get('box');
   const tab = TABS.find((t) => t.key === box)?.key || (selectedId ? 'received' : 'all');
+  // version is bumped (not reset) to force a refetch of the same tab after an action, since tab alone wouldn't change.
   const [version, setVersion] = useState(0);
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
@@ -116,6 +119,7 @@ export default function SessionsPage() {
     return () => { active = false; };
   }, [tab, version]);
 
+  // Guards against a stale response from a superseded tab/version render (e.g. rapid tab switching).
   const current = list?.tab === tab && list.version === version ? list : null;
   const items = current?.items;
   const refresh = () => setVersion((v) => v + 1);

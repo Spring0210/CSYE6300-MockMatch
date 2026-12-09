@@ -11,13 +11,16 @@ public final class InvitationDtos {
     private InvitationDtos() {
     }
 
+    /** message is an optional note to the receiver, shown alongside the invitation. */
     public record CreateInvitationRequest(@NotNull Long receiverId, @NotNull Topic topic, @NotNull Instant start,
                                           @Size(max = 500) String message) {
     }
 
+    /** Optional free-text reason attached to a decline/cancel action. */
     public record ReasonRequest(@Size(max = 200) String reason) {
     }
 
+    /** Null/blank clears the meeting link. */
     public record MeetingLinkRequest(String meetingLink) {
     }
 

@@ -5,6 +5,7 @@ import Notice from '../components/Notice.jsx';
 import TopicPicker from '../components/TopicPicker.jsx';
 import { browserTimeZone } from '../format.js';
 
+// Account creation form; captures practice/coaching topics and the browser's time zone up front.
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();

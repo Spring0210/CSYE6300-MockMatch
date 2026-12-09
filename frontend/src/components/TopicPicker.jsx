@@ -1,5 +1,6 @@
 import { TOPIC_LABEL } from '../format.js';
 
+// Multi-select chip group for toggling topics on/off.
 export default function TopicPicker({ value, onChange, name, disabled }) {
   const toggle = (t) => {
     const next = value.includes(t) ? value.filter((x) => x !== t) : [...value, t];

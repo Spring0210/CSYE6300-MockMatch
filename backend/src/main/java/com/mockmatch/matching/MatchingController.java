@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Exposes partner recommendations and the list of available ranking strategies. */
 @RestController
 @RequestMapping("/api/recommendations")
 public class MatchingController {
@@ -25,9 +26,11 @@ public class MatchingController {
     public RecommendationResult recommend(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me,
                                           @RequestParam(required = false) Topic topic,
                                           @RequestParam(required = false) String strategy) {
+        // topic/strategy are optional filters; service falls back to defaults when omitted.
         return matching.recommend(me.id(), topic, strategy);
     }
 
+    /** Lists the selectable ranking strategies (id + label) for the recommendations UI. */
     @GetMapping("/strategies")
     public List<StrategyInfo> strategies() {
         return matching.strategies();

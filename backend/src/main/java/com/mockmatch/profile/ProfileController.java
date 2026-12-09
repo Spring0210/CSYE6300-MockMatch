@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Manages the current user's own profile and availability slots. */
 @RestController
 @RequestMapping("/api/me")
 public class ProfileController {

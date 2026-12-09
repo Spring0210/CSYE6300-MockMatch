@@ -1,3 +1,4 @@
+// Dismissible inline banner for errors/status messages; renders nothing when there's no content.
 export default function Notice({ kind = 'error', children, onClose }) {
   if (!children) return null;
   return (

@@ -74,6 +74,7 @@ public class AuthService {
         return t.getUser();
     }
 
+    // Generates a random opaque token (not a JWT) and persists it so AuthInterceptor can look it up per request.
     private AuthResponse issue(User user) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);

@@ -14,6 +14,7 @@ import java.time.Clock;
 @Configuration
 public class AppConfig {
 
+    /** Wires the eligibility decorator chain once so every candidate is filtered by topic then availability. */
     @Bean
     public PartnerEligibility partnerEligibility() {
         return new AvailabilityEligibilityDecorator(new TopicEligibilityDecorator(new StudentEligibility()));

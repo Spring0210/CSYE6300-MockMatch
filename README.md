@@ -50,7 +50,19 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-On Windows use `mvnw.cmd` instead of `./mvnw`.
+#### Windows (PowerShell) notes
+
+Use `mvnw.cmd` instead of `./mvnw`, and set environment variables with `$env:NAME="value"` on its
+own line (PowerShell does not support the `NAME=value command` prefix form used above):
+
+```powershell
+cd backend
+$env:DB_PASSWORD="mockmatch"; .\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"   # H2 mode; quote the -D flag
+```
+
+Run every command from inside `backend/` or `frontend/`, not the repository root — `npm ci` and
+`mvnw.cmd` fail if `package.json` / `pom.xml` aren't in the current directory.
 
 ### 2. Frontend (http://localhost:5173)
 

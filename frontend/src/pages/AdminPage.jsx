@@ -4,6 +4,7 @@ import Notice from '../components/Notice.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
 
+// Read-only oversight view: lists all users and all invitations/sessions for admins.
 export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [invitations, setInvitations] = useState([]);

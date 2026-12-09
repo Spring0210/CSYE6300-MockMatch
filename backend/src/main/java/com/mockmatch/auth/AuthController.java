@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Registration, login and logout; issues/revokes the bearer token used for all other endpoints. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -35,6 +36,7 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@RequestHeader(value = "Authorization", required = false) String header) {
+        // Missing/malformed header is treated as already logged out rather than an error.
         if (header != null && header.startsWith("Bearer ")) {
             auth.logout(header.substring(7).trim());
         }

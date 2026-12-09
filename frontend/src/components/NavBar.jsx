@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
+// Top navigation bar; link set depends on whether the signed-in user is an admin.
 export default function NavBar() {
   const { user, logout } = useAuth();
   const isAdmin = user.role === 'ADMIN';

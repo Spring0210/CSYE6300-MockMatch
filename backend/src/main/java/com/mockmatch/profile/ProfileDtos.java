@@ -10,10 +10,12 @@ public final class ProfileDtos {
     private ProfileDtos() {
     }
 
+    /** Any field left null leaves the existing value unchanged. */
     public record UpdateProfileRequest(String displayName, String timezone,
                                        Set<Topic> wantsToPractice, Set<Topic> canCoach) {
     }
 
+    /** start is the slot's beginning instant; the session length is fixed elsewhere. */
     public record AddSlotRequest(@NotNull Instant start) {
     }
 

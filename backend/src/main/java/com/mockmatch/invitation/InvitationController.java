@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Create and manage mock-interview invitations between students/partners (accept/decline/cancel). */
 @RestController
 @RequestMapping("/api/invitations")
 public class InvitationController {

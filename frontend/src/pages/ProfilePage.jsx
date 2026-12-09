@@ -9,6 +9,8 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
+// Splits a Date into the separate date/time input values the <input type="date"/"time"> fields need,
+// in the browser's local time zone.
 function localSlotFields(date) {
   return {
     date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
@@ -33,6 +35,7 @@ export default function ProfilePage() {
   const [topicMessage, setTopicMessage] = useState(null);
   const [savingTopics, setSavingTopics] = useState(false);
 
+  // Order-insensitive comparison against the saved sets, so re-toggling back to the same set isn't "dirty".
   const dirty = JSON.stringify([...wants].sort()) !== JSON.stringify([...user.wantsToPractice].sort())
     || JSON.stringify([...coaches].sort()) !== JSON.stringify([...user.canCoach].sort());
 
@@ -64,6 +67,7 @@ export default function ProfilePage() {
     const fields = new FormData(e.currentTarget);
     const time = fields.get('time');
     const local = new Date(`${fields.get('date')}T${time}`);
+    // Round-trip check: catches times that don't exist locally (e.g. skipped by a DST spring-forward).
     if (localSlotFields(local).time !== time) {
       setMsg({ kind: 'error', text: 'This time does not exist in your time zone. Choose another start time.' });
       return;

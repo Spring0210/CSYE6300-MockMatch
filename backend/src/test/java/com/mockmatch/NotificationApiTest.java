@@ -3,8 +3,10 @@ package com.mockmatch;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationStatus;
+import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.Topic;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
@@ -17,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Observer pattern end to end: every invitation change reaches the right inboxes and the audit log. */
 class NotificationApiTest extends ApiTestSupport {
+
+    @Autowired AvailabilityRepository slots;
 
     private String tonight(String murphy) throws Exception {
         return recommend(murphy, "OOD", "earliest").get("partners").get(0).get("earliestSlot").asText();
@@ -123,6 +127,43 @@ class NotificationApiTest extends ApiTestSupport {
         assertEquals(0, body(get(ben, "/api/notifications/unread-count")).get("count").asLong());
         assertTrue(notifications(ben).get(0).get("read").asBoolean());
         send(ben, "POST", "/api/notifications/read-all", null).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void acceptingAnExpiredInvitationNotifiesBothPeople() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        long id = invite(murphy, "ben", "OOD", tonight(murphy)).get("id").asLong();
+        tx.executeWithoutResult(s -> {
+            Invitation inv = invitationRepo.findById(id).orElseThrow();
+            Instant past = Instant.now().minus(Duration.ofMinutes(5));
+            ReflectionTestUtils.setField(inv, "startTime", past);
+            ReflectionTestUtils.setField(inv, "endTime", past.plus(Invitation.SESSION_LENGTH));
+        });
+
+        send(ben, "POST", "/api/invitations/" + id + "/accept", null).andExpect(status().isConflict());
+
+        assertTrue(notificationTexts(murphy).contains("Your invitation with Ben expired without a response"));
+        assertTrue(notificationTexts(ben).contains("Your invitation with Murphy expired without a response"));
+    }
+
+    @Test
+    void acceptingAfterASlotWasRemovedNotifiesBothPeople() throws Exception {
+        String murphy = login("murphy");
+        String ben = login("ben");
+        String start = tonight(murphy);
+        long id = invite(murphy, "ben", "OOD", start).get("id").asLong();
+        // Data written by older versions could lose a slot while its invitation stayed pending.
+        long benId = userRepo.findByEmailIgnoreCase("ben@mockmatch.dev").orElseThrow().getId();
+        slots.findByUserIdOrderByStartTimeAsc(benId).stream()
+                .filter(slot -> slot.getStartTime().equals(Instant.parse(start)))
+                .forEach(slot -> slots.deleteById(slot.getId()));
+
+        send(ben, "POST", "/api/invitations/" + id + "/accept", null).andExpect(status().isConflict());
+
+        String note = "Your OOD invitation with %s was cancelled: " + Invitation.AVAILABILITY_REMOVED;
+        assertTrue(notificationTexts(murphy).contains(note.formatted("Ben")));
+        assertTrue(notificationTexts(ben).contains(note.formatted("Murphy")));
     }
 
     @Test

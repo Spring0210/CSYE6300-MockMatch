@@ -44,7 +44,7 @@ export default function NotificationsPage() {
         /* still navigate */
       }
     }
-    navigate(n.invitationId ? `/sessions?invitation=${n.invitationId}` : '/sessions');
+    navigate(n.invitationId ? `/sessions?box=all&invitation=${n.invitationId}` : '/sessions');
   };
 
   const markAll = async () => {

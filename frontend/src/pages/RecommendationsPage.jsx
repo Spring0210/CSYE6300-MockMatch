@@ -10,6 +10,11 @@ import PageHeader from '../components/PageHeader.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { LEVEL_LABEL, TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
 
+function formatGap(minutes) {
+  const hours = minutes / 60;
+  return Number.isInteger(hours) ? `${hours} h` : `${hours.toFixed(1)} h`;
+}
+
 // Native <dialog>-based modal for composing and sending an invitation to a recommended partner.
 function InviteDialog({ draft, onClose, onFinish }) {
   const dialog = useRef(null);
@@ -190,7 +195,11 @@ export default function RecommendationsPage() {
                   {p.experienceLevel && <li className="pill accent"><Icon name="star" size={13} />{LEVEL_LABEL[p.experienceLevel]}</li>}
                   {p.targetRoles && <li className="pill"><Icon name="target" size={13} />{p.targetRoles}</li>}
                   <li className="pill"><Icon name="clock" size={13} />Earliest {formatRange(p.earliestSlot)}</li>
-                  {p.timezone && <li className="pill"><Icon name="globe" size={13} />{p.timezone}</li>}
+                  {p.timezone && (
+                    <li className="pill"><Icon name="globe" size={13} />{p.timezone}
+                      {p.timezoneGapMinutes > 0 && <> · {formatGap(p.timezoneGapMinutes)} apart</>}
+                    </li>
+                  )}
                 </ul>
               </div>
             </div>

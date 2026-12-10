@@ -37,7 +37,8 @@ import java.util.Set;
  *   <li>Ben can coach OOD; free tonight only, so 1 common slot, but the earliest one.</li>
  *   <li>Kevin can coach OOD; free tomorrow 19:00, 20:00, 21:00, so 3 common slots.</li>
  * </ul>
- * "Earliest available" ranks Ben first; "Most common slots" ranks Kevin first.
+ * "Earliest available" ranks Ben first; "Most common slots" ranks Kevin first. Ben lives in
+ * America/Los_Angeles, so "Similar time zone" also ranks Kevin first (Murphy and Kevin share a zone).
  * Kevin and Murphy also had an OOD session yesterday at 19:00 (COMPLETED), so written feedback can
  * be shown straight away.
  */
@@ -82,7 +83,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         users.save(admins.create(new NewAccount("admin@mockmatch.dev", "Admin", DEMO_PASSWORD, tz, Set.of(), Set.of())));
         User murphy = users.save(students.create(new NewAccount("murphy@mockmatch.dev", "Murphy", DEMO_PASSWORD, tz,
                 Set.of(Topic.OOD), Set.of(Topic.ALGORITHM))));
-        User ben = users.save(students.create(new NewAccount("ben@mockmatch.dev", "Ben", DEMO_PASSWORD, tz,
+        User ben = users.save(students.create(new NewAccount("ben@mockmatch.dev", "Ben", DEMO_PASSWORD,
+                "America/Los_Angeles",
                 Set.of(Topic.ALGORITHM), Set.of(Topic.OOD))));
         User kevin = users.save(students.create(new NewAccount("kevin@mockmatch.dev", "Kevin", DEMO_PASSWORD, tz,
                 Set.of(Topic.ALGORITHM), Set.of(Topic.OOD))));

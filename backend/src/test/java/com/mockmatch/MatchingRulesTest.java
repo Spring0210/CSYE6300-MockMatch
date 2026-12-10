@@ -10,6 +10,7 @@ import com.mockmatch.matching.eligibility.StudentEligibility;
 import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
 import com.mockmatch.matching.strategy.EarliestAvailableStrategy;
 import com.mockmatch.matching.strategy.MostCommonSlotsStrategy;
+import com.mockmatch.matching.strategy.SimilarTimezoneStrategy;
 import com.mockmatch.profile.AvailabilitySlot;
 import com.mockmatch.user.Topic;
 import com.mockmatch.user.User;
@@ -45,8 +46,12 @@ class MatchingRulesTest {
 
     /** A recommendation with only the fields the ranking strategies read. */
     static Recommendation rec(long id, String name, List<Instant> slots) {
+        return rec(id, name, slots, 0);
+    }
+
+    static Recommendation rec(long id, String name, List<Instant> slots, int timezoneGapMinutes) {
         return new Recommendation(id, name, "UTC", Set.of(), Set.of(), slots, List.of(), slots.get(0), slots.size(),
-                "", List.of(), null, null, null);
+                "", List.of(), null, null, null, timezoneGapMinutes);
     }
 
     private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
@@ -165,5 +170,17 @@ class MatchingRulesTest {
 
         MatchContext other = new MatchContext(murphy, kevin, Topic.OOD, snap, Set.of(ben.getId()));
         assertTrue(eligibility.evaluate(other));
+    }
+
+    @Test
+    void similarTimezoneRanksTheSmallestOffsetGapFirstThenTheEarliestSlot() {
+        Recommendation far = rec(2L, "Far", List.of(tonight), 180);
+        Recommendation sameLater = rec(3L, "SameLater", List.of(t19), 0);
+        Recommendation sameEarlier = rec(4L, "SameEarlier", List.of(tonight), 0);
+        Recommendation near = rec(5L, "Near", List.of(tonight), 60);
+        List<String> order = List.of(far, sameLater, near, sameEarlier).stream()
+                .sorted(new SimilarTimezoneStrategy().comparator()).map(Recommendation::displayName).toList();
+        assertEquals(List.of("SameEarlier", "SameLater", "Near", "Far"), order);
+        assertEquals("timezone", new SimilarTimezoneStrategy().key());
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -135,7 +136,8 @@ public class MatchingService {
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
                     common.get(0), common.size(), reason(ctx), incoming,
-                    candidate.getBio(), candidate.getExperienceLevel(), candidate.getTargetRoles()));
+                    candidate.getBio(), candidate.getExperienceLevel(), candidate.getTargetRoles(),
+                    timezoneGapMinutes(me, candidate, common.get(0))));
         }
         result.sort(strategy.comparator());
 
@@ -146,6 +148,20 @@ public class MatchingService {
             hint = "No one shares a free hour with you for this topic or a coaching exchange yet.";
         }
         return new RecommendationResult(wanted, strategy.key(), strategies(), result, hint);
+    }
+
+    /** Absolute difference of the two users' UTC offsets at {@code at}; an unknown zone counts as UTC. */
+    static int timezoneGapMinutes(User a, User b, Instant at) {
+        int seconds = Math.abs(offsetSeconds(a.getTimezone(), at) - offsetSeconds(b.getTimezone(), at));
+        return seconds / 60;
+    }
+
+    private static int offsetSeconds(String zone, Instant at) {
+        try {
+            return ZoneId.of(zone).getRules().getOffset(at).getTotalSeconds();
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     private static String reason(MatchContext ctx) {

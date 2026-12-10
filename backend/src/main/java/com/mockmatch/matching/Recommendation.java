@@ -9,14 +9,16 @@ import java.util.Set;
 
 /**
  * One suggested partner. {@code invitedSlots} are common slots for which the requester already has
- * a pending invitation to this partner.
+ * a pending invitation to this partner. {@code timezoneGapMinutes} is the difference between the two
+ * users' UTC offsets at the earliest common slot.
  */
 public record Recommendation(Long partnerId, String displayName, String timezone,
                              Set<Topic> canCoach, Set<Topic> wantsToPractice,
                              List<Instant> commonSlots, List<Instant> invitedSlots,
                              Instant earliestSlot, int commonSlotCount, String reason,
                              List<ReceivedInvitation> receivedInvitations,
-                             String bio, ExperienceLevel experienceLevel, String targetRoles) {
+                             String bio, ExperienceLevel experienceLevel, String targetRoles,
+                             int timezoneGapMinutes) {
     public record ReceivedInvitation(Instant start, Long invitationId) {
     }
 }

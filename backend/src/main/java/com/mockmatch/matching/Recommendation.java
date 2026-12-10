@@ -1,5 +1,6 @@
 package com.mockmatch.matching;
 
+import com.mockmatch.user.ExperienceLevel;
 import com.mockmatch.user.Topic;
 
 import java.time.Instant;
@@ -14,7 +15,8 @@ public record Recommendation(Long partnerId, String displayName, String timezone
                              Set<Topic> canCoach, Set<Topic> wantsToPractice,
                              List<Instant> commonSlots, List<Instant> invitedSlots,
                              Instant earliestSlot, int commonSlotCount, String reason,
-                             List<ReceivedInvitation> receivedInvitations) {
+                             List<ReceivedInvitation> receivedInvitations,
+                             String bio, ExperienceLevel experienceLevel, String targetRoles) {
     public record ReceivedInvitation(Instant start, Long invitationId) {
     }
 }

@@ -128,7 +128,8 @@ public class MatchingService {
             }
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
-                    common.get(0), common.size(), reason(ctx), incoming));
+                    common.get(0), common.size(), reason(ctx), incoming,
+                    candidate.getBio(), candidate.getExperienceLevel(), candidate.getTargetRoles()));
         }
         result.sort(strategy.comparator());
 

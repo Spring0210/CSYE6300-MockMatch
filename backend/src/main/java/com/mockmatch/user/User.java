@@ -61,6 +61,21 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt;
 
+    public static final int MAX_BIO = 500;
+    public static final int MAX_TARGET_ROLES = 120;
+
+    /** Optional "about me" shown to potential partners. Nullable so Milestone 1 databases upgrade in place. */
+    @Column(length = MAX_BIO)
+    private String bio;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ExperienceLevel experienceLevel;
+
+    /** Free text such as "Backend SWE, New Grad". */
+    @Column(length = MAX_TARGET_ROLES)
+    private String targetRoles;
+
     protected User() {
         // JPA
     }
@@ -99,6 +114,31 @@ public class User {
             this.canCoach.clear();
             this.canCoach.addAll(canCoach);
         }
+    }
+
+    /** Null leaves a field unchanged; a blank string clears it. */
+    public void updateAbout(String bio, ExperienceLevel experienceLevel, String targetRoles) {
+        if (bio != null) {
+            this.bio = bio.isBlank() ? null : bio.trim();
+        }
+        if (experienceLevel != null) {
+            this.experienceLevel = experienceLevel;
+        }
+        if (targetRoles != null) {
+            this.targetRoles = targetRoles.isBlank() ? null : targetRoles.trim();
+        }
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public ExperienceLevel getExperienceLevel() {
+        return experienceLevel;
+    }
+
+    public String getTargetRoles() {
+        return targetRoles;
     }
 
     public Long getId() {

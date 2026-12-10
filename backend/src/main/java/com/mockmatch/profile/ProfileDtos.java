@@ -1,5 +1,6 @@
 package com.mockmatch.profile;
 
+import com.mockmatch.user.ExperienceLevel;
 import com.mockmatch.user.Topic;
 import jakarta.validation.constraints.NotNull;
 
@@ -12,7 +13,8 @@ public final class ProfileDtos {
 
     /** Any field left null leaves the existing value unchanged. */
     public record UpdateProfileRequest(String displayName, String timezone,
-                                       Set<Topic> wantsToPractice, Set<Topic> canCoach) {
+                                       Set<Topic> wantsToPractice, Set<Topic> canCoach,
+                                       String bio, ExperienceLevel experienceLevel, String targetRoles) {
     }
 
     /** start is the slot's beginning instant; the session length is fixed elsewhere. */

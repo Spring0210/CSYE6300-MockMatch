@@ -4,6 +4,12 @@ export const TOPIC_LABEL = {
   BQ: 'Behavioral Questions (BQ)',
 };
 
+export const LEVEL_LABEL = {
+  BEGINNER: 'Beginner',
+  INTERMEDIATE: 'Intermediate',
+  ADVANCED: 'Advanced',
+};
+
 export const STATUS_LABEL = {
   PENDING: 'Pending',
   CONFIRMED: 'Confirmed',

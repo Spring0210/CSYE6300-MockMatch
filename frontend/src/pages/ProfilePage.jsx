@@ -6,7 +6,7 @@ import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import TopicPicker from '../components/TopicPicker.jsx';
-import { browserTimeZone, formatRange } from '../format.js';
+import { LEVEL_LABEL, browserTimeZone, formatRange } from '../format.js';
 
 function pad(n) {
   return String(n).padStart(2, '0');
@@ -25,6 +25,68 @@ function nextHourDefaults() {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);
   return localSlotFields(d);
+}
+
+const MAX_BIO = 500;
+const MAX_ROLES = 120;
+
+// "About me": bio, experience level and target roles, shown to partners on recommendation cards.
+function AboutSection({ user, setUser }) {
+  const initial = { bio: user.bio || '', experienceLevel: user.experienceLevel || '', targetRoles: user.targetRoles || '' };
+  const [form, setForm] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setMessage(null); };
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (saving || !dirty) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      setUser(await api.updateProfile({
+        bio: form.bio, targetRoles: form.targetRoles, experienceLevel: form.experienceLevel || null,
+      }));
+      setMessage({ kind: 'success', text: 'About me saved.' });
+    } catch (err) {
+      setMessage({ kind: 'error', text: `Could not save. ${err.message}` });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <div className="section-title"><Icon name="user" size={18} /><h2>About me</h2></div>
+      <p className="section-desc">Optional. Partners see this on your card when deciding whom to invite.</p>
+      <form className="form" onSubmit={save}>
+        <div className="grid-2" style={{ marginBottom: 0 }}>
+          <label>Experience level
+            <select value={form.experienceLevel} onChange={set('experienceLevel')} disabled={saving}>
+              <option value="" disabled={Boolean(user.experienceLevel)}>Not set</option>
+              {Object.entries(LEVEL_LABEL).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </label>
+          <label>Target roles
+            <input value={form.targetRoles} onChange={set('targetRoles')} maxLength={MAX_ROLES} disabled={saving}
+              placeholder="e.g. Backend SWE, New Grad" />
+          </label>
+        </div>
+        <label>Bio
+          <textarea rows={3} value={form.bio} onChange={set('bio')} maxLength={MAX_BIO} disabled={saving}
+            placeholder="A line or two about your interview prep and what you would like to practise." />
+          <span className="field-hint"><span /><span>{form.bio.length}/{MAX_BIO}</span></span>
+        </label>
+        {message && <Notice kind={message.kind} onClose={() => setMessage(null)}>{message.text}</Notice>}
+        <div>
+          <button className="btn primary" disabled={saving || !dirty}>
+            {saving ? <><span className="spinner" /> Saving…</> : 'Save about me'}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
 }
 
 /** One page for "what I want to practise", "what I can coach" and "when I'm free". */
@@ -101,6 +163,8 @@ export default function ProfilePage() {
       <PageHeader title="Practice profile"
         subtitle="What you want to practise, what you can help with, and when you are free. Partners are matched on all three." />
       <Notice kind={msg.kind} onClose={() => setMsg({ ...msg, text: '' })}>{msg.text}</Notice>
+
+      <AboutSection user={user} setUser={setUser} />
 
       <section className="card">
         <div className="section-title"><Icon name="target" size={18} /><h2>Topics</h2></div>

@@ -60,7 +60,14 @@ public class ProfileService {
                 throw ApiException.badRequest("Unknown time zone: " + req.timezone());
             }
         }
+        if (req.bio() != null && req.bio().trim().length() > User.MAX_BIO) {
+            throw ApiException.badRequest("Bio must be at most " + User.MAX_BIO + " characters");
+        }
+        if (req.targetRoles() != null && req.targetRoles().trim().length() > User.MAX_TARGET_ROLES) {
+            throw ApiException.badRequest("Target roles must be at most " + User.MAX_TARGET_ROLES + " characters");
+        }
         user.updateProfile(req.displayName(), req.timezone(), req.wantsToPractice(), req.canCoach());
+        user.updateAbout(req.bio(), req.experienceLevel(), req.targetRoles());
         return UserView.of(user);
     }
 

@@ -8,7 +8,7 @@ import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Skeleton from '../components/Skeleton.jsx';
-import { TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
+import { LEVEL_LABEL, TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
 
 // Native <dialog>-based modal for composing and sending an invitation to a recommended partner.
 function InviteDialog({ draft, onClose, onFinish }) {
@@ -158,7 +158,10 @@ export default function RecommendationsPage() {
                   <span className="rank">#{i + 1}</span>
                 </div>
                 <p className="reason"><Icon name="sparkles" size={14} />{p.reason}</p>
+                {p.bio && <p className="bio">{p.bio}</p>}
                 <ul className="pills">
+                  {p.experienceLevel && <li className="pill accent"><Icon name="star" size={13} />{LEVEL_LABEL[p.experienceLevel]}</li>}
+                  {p.targetRoles && <li className="pill"><Icon name="target" size={13} />{p.targetRoles}</li>}
                   <li className="pill"><Icon name="clock" size={13} />Earliest {formatRange(p.earliestSlot)}</li>
                   {p.timezone && <li className="pill"><Icon name="globe" size={13} />{p.timezone}</li>}
                 </ul>

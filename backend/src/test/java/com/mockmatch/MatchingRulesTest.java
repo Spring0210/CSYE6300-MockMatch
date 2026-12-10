@@ -43,6 +43,12 @@ class MatchingRulesTest {
         return s;
     }
 
+    /** A recommendation with only the fields the ranking strategies read. */
+    static Recommendation rec(long id, String name, List<Instant> slots) {
+        return new Recommendation(id, name, "UTC", Set.of(), Set.of(), slots, List.of(), slots.get(0), slots.size(),
+                "", List.of(), null, null, null);
+    }
+
     private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
         MatchContext ctx = new MatchContext(murphy, candidate, Topic.OOD, snapshot);
         eligibility.evaluate(ctx);
@@ -130,10 +136,8 @@ class MatchingRulesTest {
 
     @Test
     void switchingStrategyChangesTheTopRecommendation() {
-        Recommendation benRec = new Recommendation(2L, "Ben", "UTC", Set.of(Topic.OOD), Set.of(), List.of(tonight),
-                List.of(), tonight, 1, "", List.of());
-        Recommendation kevinRec = new Recommendation(3L, "Kevin", "UTC", Set.of(Topic.OOD), Set.of(),
-                List.of(t19, t20, t21), List.of(), t19, 3, "", List.of());
+        Recommendation benRec = rec(2L, "Ben", List.of(tonight));
+        Recommendation kevinRec = rec(3L, "Kevin", List.of(t19, t20, t21));
         List<Recommendation> list = new ArrayList<>(List.of(kevinRec, benRec));
 
         list.sort(new EarliestAvailableStrategy().comparator());
@@ -144,10 +148,8 @@ class MatchingRulesTest {
 
     @Test
     void rankingTiesBetweenStudentsWithTheSameNameUseTheirIds() {
-        Recommendation lowerId = new Recommendation(2L, "Alex", "UTC", Set.of(), Set.of(),
-                List.of(tonight), List.of(), tonight, 1, "", List.of());
-        Recommendation higherId = new Recommendation(3L, "alex", "UTC", Set.of(), Set.of(),
-                List.of(tonight), List.of(), tonight, 1, "", List.of());
+        Recommendation lowerId = rec(2L, "Alex", List.of(tonight));
+        Recommendation higherId = rec(3L, "alex", List.of(tonight));
         for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy())) {
             assertEquals(List.of(lowerId, higherId),
                     List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());

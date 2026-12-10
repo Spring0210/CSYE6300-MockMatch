@@ -6,6 +6,7 @@ import com.mockmatch.notification.InvitationEventPublisher;
 import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.profile.AvailabilitySlot;
 import com.mockmatch.user.AdminAccountFactory;
+import com.mockmatch.user.ExperienceLevel;
 import com.mockmatch.user.NewAccount;
 import com.mockmatch.user.StudentAccountFactory;
 import com.mockmatch.user.Topic;
@@ -85,6 +86,11 @@ public class DemoDataSeeder implements CommandLineRunner {
                 Set.of(Topic.ALGORITHM), Set.of(Topic.OOD))));
         User kevin = users.save(students.create(new NewAccount("kevin@mockmatch.dev", "Kevin", DEMO_PASSWORD, tz,
                 Set.of(Topic.ALGORITHM), Set.of(Topic.OOD))));
+
+        murphy.updateAbout("Preparing for OOD rounds; happy to run LeetCode mediums with you.",
+                ExperienceLevel.INTERMEDIATE, "Backend SWE, New Grad");
+        ben.updateAbout("Two internships; I like drawing class diagrams.", ExperienceLevel.ADVANCED, "Full-stack SWE");
+        kevin.updateAbout("Just started interview prep.", ExperienceLevel.BEGINNER, "SWE Intern");
 
         ZonedDateTime now = ZonedDateTime.now(clock).withZoneSameInstant(zone);
         ZonedDateTime tonight = now.truncatedTo(ChronoUnit.HOURS).plusHours(2);

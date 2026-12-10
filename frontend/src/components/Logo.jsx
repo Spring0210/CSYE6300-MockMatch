@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-// Brand mark: an "M" glyph on a system-blue tile, plus the product name.
+// Brand mark: an "M" glyph on a blue tile, plus the product name.
 export default function Logo({ to = '/' }) {
   return (
     <Link to={to} className="brand" aria-label="MockMatch home">

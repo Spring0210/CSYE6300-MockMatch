@@ -1,4 +1,4 @@
-// Initials monogram in the style of Apple's Contacts avatars.
+// Initials monogram on a graphite disc.
 export default function Avatar({ name = '?', size = 40 }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
   return (

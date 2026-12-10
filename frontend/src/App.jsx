@@ -7,6 +7,7 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import RecommendationsPage from './pages/RecommendationsPage.jsx';
 import SessionsPage from './pages/SessionsPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 
 // Route guard: redirects to /login while unauthenticated, or to / when an admin-only route
 // is hit by a non-admin.
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
           <Route path="/partners" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
           <Route path="/sessions" element={<RequireAuth><SessionsPage /></RequireAuth>} />
+          <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth admin><AdminPage /></RequireAuth>} />
           <Route path="*" element={<RequireAuth><Home /></RequireAuth>} />
         </Routes>

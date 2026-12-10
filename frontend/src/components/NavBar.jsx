@@ -3,6 +3,7 @@ import { useAuth } from '../auth.jsx';
 import Avatar from './Avatar.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import NotificationBell from './NotificationBell.jsx';
 
 const STUDENT_LINKS = [
   { to: '/partners', icon: 'users', label: 'Find partners' },
@@ -26,6 +27,7 @@ export default function NavBar() {
           ))}
         </nav>
         <div className="nav-right">
+          {!isAdmin && <NotificationBell />}
           <div className="nav-user">
             <Avatar name={user.displayName} size={32} />
             <div className="nav-user-text">

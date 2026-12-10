@@ -386,3 +386,23 @@ th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: 
   th, td { padding: 10px 16px; }
   .auth-page { margin: 0 -14px -56px; }
 }
+
+/* ---------- notifications ---------- */
+.notification-list.card { padding: 6px; }
+.notification-list li + li { border-top: 1px solid var(--line); }
+.notification { width: 100%; display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; cursor: pointer; border-radius: var(--radius); position: relative; transition: background 0.15s; }
+.notification:hover { background: var(--surface-hover); }
+.notification.unread { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+.notification.unread:hover { background: var(--accent-soft); }
+.notification-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.tone-accent { background: var(--accent-soft); color: var(--accent); }
+.tone-ok { background: var(--ok-soft); color: var(--ok); }
+.tone-danger { background: var(--danger-soft); color: var(--danger); }
+.tone-muted { background: var(--surface-2); color: var(--muted); }
+.notification-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.notification-text { font-size: 0.92rem; font-weight: 500; }
+.notification.unread .notification-text { font-weight: 600; }
+.notification-meta { font-size: 0.8rem; color: var(--muted); }
+.notification-time { font-size: 0.78rem; color: var(--subtle); white-space: nowrap; padding-top: 2px; }
+.unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 7px; }
+.audit-type { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-2); }

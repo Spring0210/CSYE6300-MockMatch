@@ -49,6 +49,29 @@ export function formatRange(startIso, endIso) {
   return `${formatSlot(start, zone)} – ${endLabel}`;
 }
 
+/** "just now", "5 min ago", "3 h ago", "yesterday", then a short date. */
+export function timeAgo(iso) {
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  if (hours < 48) return 'yesterday';
+  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+export const EVENT_LABEL = {
+  CREATED: 'Created',
+  ACCEPTED: 'Accepted',
+  DECLINED: 'Declined',
+  CANCELLED: 'Cancelled',
+  EXPIRED: 'Expired',
+  COMPLETED: 'Completed',
+  MEETING_LINK_CHANGED: 'Meeting link',
+  FEEDBACK_LEFT: 'Feedback',
+};
+
 export function formatDateTime(iso) {
   return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }

@@ -61,6 +61,12 @@ export const api = {
   cancel: (id, reason) => request('POST', `/api/invitations/${id}/cancel`, { reason }),
   setMeetingLink: (id, meetingLink) => request('PUT', `/api/invitations/${id}/meeting-link`, { meetingLink }),
 
+  notifications: () => request('GET', '/api/notifications'),
+  unreadCount: () => request('GET', '/api/notifications/unread-count'),
+  markRead: (id) => request('POST', `/api/notifications/${id}/read`),
+  markAllRead: () => request('POST', '/api/notifications/read-all'),
+
   adminUsers: () => request('GET', '/api/admin/users'),
   adminInvitations: () => request('GET', '/api/admin/invitations'),
+  auditLog: () => request('GET', '/api/admin/audit-log'),
 };

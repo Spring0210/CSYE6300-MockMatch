@@ -4,17 +4,18 @@ import Avatar from '../components/Avatar.jsx';
 import Notice from '../components/Notice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
+import { EVENT_LABEL, TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
 
 // Read-only oversight view: lists all users and all invitations/sessions for admins.
 export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [invitations, setInvitations] = useState([]);
+  const [audit, setAudit] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([api.adminUsers(), api.adminInvitations()])
-      .then(([u, i]) => { setUsers(u); setInvitations(i); })
+    Promise.all([api.adminUsers(), api.adminInvitations(), api.auditLog()])
+      .then(([u, i, a]) => { setUsers(u); setInvitations(i); setAudit(a); })
       .catch((e) => setError(e.message));
   }, []);
 
@@ -60,6 +61,22 @@ export default function AdminPage() {
               {invitations.map((i) => (
                 <tr key={i.id}><td>{i.sender.displayName}</td><td>{i.receiver.displayName}</td><td>{TOPIC_LABEL[i.topic]}</td>
                   <td>{formatRange(i.start, i.end)}</td><td><StatusBadge status={i.status} /></td><td>{i.statusNote || ''}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="card">
+        <h2>Audit log</h2>
+        <p className="section-desc">Every invitation event, recorded by the audit-log observer. Latest {audit.length} shown, newest first.</p>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Event</th><th>Invitation</th><th>Summary</th></tr></thead>
+            <tbody>
+              {audit.map((a) => (
+                <tr key={a.id}><td>{formatDateTime(a.occurredAt)}</td>
+                  <td><span className="audit-type">{EVENT_LABEL[a.type] || a.type}</span></td>
+                  <td>#{a.invitationId}</td><td>{a.summary}</td></tr>
               ))}
             </tbody>
           </table>

@@ -225,7 +225,7 @@ class DemoScenarioApiTest {
         JsonNode ben = recommend(murphy, "earliest").get("partners").get(0);
         assertEquals("Ben", ben.get("displayName").asText());
         assertTrue(ben.get("reason").asText().contains("OOD"));
-        assertTrue(ben.get("reason").asText().contains("ALGORITHM"));
+        assertTrue(ben.get("reason").asText().contains("Algorithm"));
 
         // Ben now wants and offers only Algorithm, so neither route matches Murphy's OOD request.
         send(login("ben"), "PUT", "/api/me/profile", Map.of("canCoach", List.of("ALGORITHM")))
@@ -287,7 +287,7 @@ class DemoScenarioApiTest {
                 "canCoach", List.of("BQ"))).andExpect(status().isOk());
         JsonNode exchange = body(get(murphy, path + "most-slots").andExpect(status().isOk())).get("partners").get(0);
         assertEquals(common.get(0).get("partnerId"), exchange.get("partnerId"));
-        assertTrue(exchange.get("reason").asText().contains("ALGORITHM or OOD"));
+        assertTrue(exchange.get("reason").asText().contains("Algorithm or OOD"));
 
         JsonNode invite = body(send(murphy, "POST", "/api/invitations", Map.of("receiverId",
                 exchange.get("partnerId").asLong(), "start", start, "topic", "BQ")).andExpect(status().isCreated()));

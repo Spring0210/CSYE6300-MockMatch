@@ -77,7 +77,7 @@ class MatchingRulesTest {
         ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
         MatchContext eligible = run(ben, snap);
         assertNull(eligible.rejection());
-        assertEquals("Can coach you on OOD · You can coach them on ALGORITHM", eligible.topicMatchReason());
+        assertEquals("Can coach you on OOD · You can coach them on Algorithm", eligible.topicMatchReason());
 
         murphy.updateProfile(null, null, null, Set.of());
         assertNotNull(run(ben, snap).rejection());

@@ -44,11 +44,11 @@ public class NotificationObserver implements InvitationObserver {
         String actor = e.actorName();
         String other = e.nameOf(e.otherParticipant(recipient));
         return switch (e.type()) {
-            case CREATED -> actor + " invited you to practise " + e.topic();
+            case CREATED -> actor + " invited you to practise " + e.topic().label();
             case ACCEPTED -> actor + " accepted your invitation";
             case DECLINED -> actor + " declined your invitation" + (e.note() == null ? "" : ": " + e.note());
             case CANCELLED -> e.bySystem()
-                    ? "Your " + e.topic() + " invitation with " + other + " was cancelled: " + e.note()
+                    ? "Your " + e.topic().label() + " invitation with " + other + " was cancelled: " + e.note()
                     : e.previousStatus() == InvitationStatus.PENDING
                         ? actor + " withdrew their invitation"
                         : actor + " cancelled your session";

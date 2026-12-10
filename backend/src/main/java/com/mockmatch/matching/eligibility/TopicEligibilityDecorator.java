@@ -19,14 +19,14 @@ public final class TopicEligibilityDecorator implements PartnerEligibility {
         }
         var partner = ctx.candidate();
         if (partner.getWantsToPractice().contains(ctx.topic())) {
-            ctx.setTopicMatchReason("Both want to practise " + ctx.topic());
+            ctx.setTopicMatchReason("Both want to practise " + ctx.topic().label());
             return true;
         }
         if (partner.canCoach(ctx.topic())) {
             String returnTopics = partner.getWantsToPractice().stream()
-                    .filter(ctx.requester()::canCoach).map(Topic::name).collect(Collectors.joining(" or "));
+                    .filter(ctx.requester()::canCoach).map(Topic::label).collect(Collectors.joining(" or "));
             if (!returnTopics.isEmpty()) {
-                ctx.setTopicMatchReason("Can coach you on " + ctx.topic() + " · You can coach them on " + returnTopics);
+                ctx.setTopicMatchReason("Can coach you on " + ctx.topic().label() + " · You can coach them on " + returnTopics);
                 return true;
             }
         }

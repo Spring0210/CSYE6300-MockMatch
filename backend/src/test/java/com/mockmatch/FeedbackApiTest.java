@@ -38,7 +38,7 @@ class FeedbackApiTest extends ApiTestSupport {
         JsonNode murphyProfile = body(get(murphy, "/api/me").andExpect(status().isOk()));
         assertTrue(kevinProfile.get("wantsToPractice").toString().contains(topic), "sender practises " + topic);
         assertTrue(murphyProfile.get("canCoach").toString().contains(topic), "receiver coaches " + topic);
-        assertTrue(notificationTexts(murphy).contains("Kevin invited you to practise " + topic));
+        assertTrue(notificationTexts(murphy).contains("Kevin invited you to practise Algorithm"));
     }
 
     @Test

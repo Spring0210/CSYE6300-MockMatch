@@ -11,3 +11,6 @@ frontend/dist/
 *.iml
 # Office lock files
 ~$*
+# Local planning documents (not part of the submission)
+docs/superpowers/
+.superpowers/

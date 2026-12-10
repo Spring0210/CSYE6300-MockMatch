@@ -30,11 +30,23 @@ class FeedbackApiTest extends ApiTestSupport {
     }
 
     @Test
+    void seededCompletedSessionMatchesTheDemoProfiles() throws Exception {
+        String murphy = login("murphy");
+        JsonNode session = completedFor(murphy, "received");
+        String topic = session.get("topic").asText();
+        JsonNode kevinProfile = body(get(login("kevin"), "/api/me").andExpect(status().isOk()));
+        JsonNode murphyProfile = body(get(murphy, "/api/me").andExpect(status().isOk()));
+        assertTrue(kevinProfile.get("wantsToPractice").toString().contains(topic), "sender practises " + topic);
+        assertTrue(murphyProfile.get("canCoach").toString().contains(topic), "receiver coaches " + topic);
+        assertTrue(notificationTexts(murphy).contains("Kevin invited you to practise " + topic));
+    }
+
+    @Test
     void participantLeavesFeedbackOnceAndPartnerSeesIt() throws Exception {
         String murphy = login("murphy");
         String kevin = login("kevin");
         long id = completedFor(murphy, "received").get("id").asLong();
-        String text = "Clear OOD walkthrough, practise UML faster";
+        String text = "Clear explanations; talk through complexity earlier";
 
         JsonNode mine = body(send(murphy, "POST", "/api/invitations/" + id + "/feedback", Map.of("text", "  " + text + " "))
                 .andExpect(status().isOk()));

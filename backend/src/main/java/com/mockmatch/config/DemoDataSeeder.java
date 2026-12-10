@@ -111,8 +111,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     /** A finished session, created and driven through the normal lifecycle so its notifications exist too. */
     private void seedCompletedSession(User sender, User receiver, ZonedDateTime start) {
         Instant invitedAt = start.toInstant().minus(Duration.ofDays(1));
-        Invitation session = Invitation.builder().from(sender).to(receiver).topic(Topic.OOD)
-                .startingAt(start.toInstant()).message("Mock OOD round: design a parking lot?")
+        Invitation session = Invitation.builder().from(sender).to(receiver).topic(Topic.ALGORITHM)
+                .startingAt(start.toInstant()).message("Mock Algorithm round: two LeetCode mediums?")
                 .createdAt(invitedAt).build();
         session.accept(receiver.getId(), invitedAt.plus(Duration.ofHours(2)));
         session.advanceClock(session.getEndTime());

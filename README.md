@@ -99,7 +99,7 @@ The login page has one-click buttons for them.
 | kevin@mockmatch.dev | Algorithm | OOD | Beginner · SWE Intern | New York | tomorrow 19:00, 20:00, 21:00 |
 | admin@mockmatch.dev | (administrator) | | | | |
 
-Kevin and Murphy also had an OOD session yesterday at 19:00. It is already **Completed**, so both
+Kevin and Murphy also had an Algorithm session (Kevin practised, Murphy coached) yesterday at 19:00. It is already **Completed**, so both
 can leave feedback right away, and its notifications are in their inboxes.
 
 Slot times are generated in `America/New_York` (`mockmatch.demo-timezone`). Restarting the backend

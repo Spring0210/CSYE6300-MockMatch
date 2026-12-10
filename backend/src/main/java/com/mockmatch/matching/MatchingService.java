@@ -1,5 +1,6 @@
 package com.mockmatch.matching;
 
+import com.mockmatch.block.UserBlockRepository;
 import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
@@ -30,12 +31,15 @@ public class MatchingService {
     private final AvailabilityRepository slots;
     private final InvitationRepository invitations;
     private final PartnerEligibility eligibility;
+    private final UserBlockRepository blocks;
     private final Map<String, RankingStrategy> strategies = new LinkedHashMap<>();
     private final Clock clock;
 
     public MatchingService(UserRepository users, AvailabilityRepository slots, InvitationRepository invitations,
-                           PartnerEligibility eligibility, List<RankingStrategy> strategyBeans, Clock clock) {
+                           PartnerEligibility eligibility, UserBlockRepository blocks,
+                           List<RankingStrategy> strategyBeans, Clock clock) {
         this.users = users;
+        this.blocks = blocks;
         this.slots = slots;
         this.invitations = invitations;
         this.eligibility = eligibility;
@@ -78,7 +82,8 @@ public class MatchingService {
     /** Applies the same decorated criteria when someone invites a recommended partner. */
     public MatchContext evaluate(User requester, User candidate, Topic topic) {
         MatchContext ctx = new MatchContext(requester, candidate, topic,
-                snapshot(List.of(requester.getId(), candidate.getId())));
+                snapshot(List.of(requester.getId(), candidate.getId())),
+                blocks.partnerIdsBlockedWith(requester.getId()));
         eligibility.evaluate(ctx);
         return ctx;
     }
@@ -107,9 +112,10 @@ public class MatchingService {
             }
         }
 
+        Set<Long> blocked = blocks.partnerIdsBlockedWith(requesterId);
         List<Recommendation> result = new ArrayList<>();
         for (User candidate : everyone) {
-            MatchContext ctx = new MatchContext(me, candidate, wanted, schedule);
+            MatchContext ctx = new MatchContext(me, candidate, wanted, schedule, blocked);
             if (!eligibility.evaluate(ctx)) {
                 continue;
             }

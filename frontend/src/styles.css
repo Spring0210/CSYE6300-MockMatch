@@ -415,3 +415,4 @@ th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: 
 .feedback.partner .feedback-head { color: var(--accent-soft-ink); }
 .feedback-date { margin-left: auto; font-weight: 400; color: var(--subtle); }
 .feedback-form { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.confirm-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 500; color: var(--danger-ink); }

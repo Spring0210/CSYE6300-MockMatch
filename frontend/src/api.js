@@ -54,6 +54,10 @@ export const api = {
   recommendations: (topic, strategy) =>
     request('GET', `/api/recommendations?topic=${encodeURIComponent(topic)}&strategy=${encodeURIComponent(strategy)}`),
 
+  blocks: () => request('GET', '/api/me/blocks'),
+  block: (userId) => request('POST', '/api/me/blocks', { userId }),
+  unblock: (userId) => request('DELETE', `/api/me/blocks/${userId}`),
+
   invitations: (box = 'all') => request('GET', `/api/invitations?box=${box}`),
   invite: (payload) => request('POST', '/api/invitations', payload),
   accept: (id) => request('POST', `/api/invitations/${id}/accept`),

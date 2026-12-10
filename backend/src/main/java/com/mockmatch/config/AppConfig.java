@@ -1,6 +1,7 @@
 package com.mockmatch.config;
 
 import com.mockmatch.matching.eligibility.AvailabilityEligibilityDecorator;
+import com.mockmatch.matching.eligibility.BlockedPartnerEligibilityDecorator;
 import com.mockmatch.matching.eligibility.PartnerEligibility;
 import com.mockmatch.matching.eligibility.StudentEligibility;
 import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
@@ -14,10 +15,13 @@ import java.time.Clock;
 @Configuration
 public class AppConfig {
 
-    /** Wires the eligibility decorator chain once so every candidate is filtered by topic then availability. */
+    /** Wires the eligibility decorators once: student check, then blocks, then topic, then availability. */
     @Bean
     public PartnerEligibility partnerEligibility() {
-        return new AvailabilityEligibilityDecorator(new TopicEligibilityDecorator(new StudentEligibility()));
+        return new AvailabilityEligibilityDecorator(
+                new TopicEligibilityDecorator(
+                        new BlockedPartnerEligibilityDecorator(
+                                new StudentEligibility())));
     }
 
     @Bean

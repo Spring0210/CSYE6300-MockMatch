@@ -155,4 +155,15 @@ class MatchingRulesTest {
                     List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());
         }
     }
+
+    @Test
+    void blockedCandidateIsRejectedWithNeutralReason() {
+        ScheduleSnapshot snap = new ScheduleSnapshot(slots(), List.of());
+        MatchContext blocked = new MatchContext(murphy, ben, Topic.OOD, snap, Set.of(ben.getId()));
+        assertFalse(eligibility.evaluate(blocked));
+        assertEquals("You can't practise with Ben right now", blocked.rejection());
+
+        MatchContext other = new MatchContext(murphy, kevin, Topic.OOD, snap, Set.of(ben.getId()));
+        assertTrue(eligibility.evaluate(other));
+    }
 }

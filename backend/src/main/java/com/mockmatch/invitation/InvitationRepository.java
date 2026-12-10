@@ -53,6 +53,12 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
     List<Invitation> findForUserAt(@Param("userId") Long userId, @Param("start") Instant start,
                                    @Param("status") InvitationStatus status);
 
+    @Query("""
+            select i from Invitation i where i.status = com.mockmatch.invitation.InvitationStatus.PENDING
+            and ((i.sender.id = :a and i.receiver.id = :b) or (i.sender.id = :b and i.receiver.id = :a))
+            """)
+    List<Invitation> findPendingBetween(@Param("a") Long a, @Param("b") Long b);
+
     List<Invitation> findBySenderIdOrderByCreatedAtDesc(Long senderId);
 
     List<Invitation> findByReceiverIdOrderByCreatedAtDesc(Long receiverId);

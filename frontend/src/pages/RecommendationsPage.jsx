@@ -81,6 +81,7 @@ export default function RecommendationsPage() {
   const [strategies, setStrategies] = useState([]);
   const [draft, setDraft] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [confirmBlock, setConfirmBlock] = useState(null); // partnerId awaiting confirmation
 
   useEffect(() => {
     let active = true;
@@ -99,6 +100,18 @@ export default function RecommendationsPage() {
   const current = result?.query === query ? result : null;
   const data = current?.data;
   const refresh = () => setQuery((previous) => ({ ...previous }));
+
+  const block = async (p) => {
+    try {
+      await api.block(p.partnerId);
+      setNotice({ kind: 'success', text: `${p.displayName} is blocked. Neither of you will be suggested to the other. You can unblock them on your profile.` });
+      refresh();
+    } catch (e) {
+      setNotice({ kind: 'error', text: e.message });
+    } finally {
+      setConfirmBlock(null);
+    }
+  };
 
   const finishInvite = (kind, text) => {
     setDraft(null);
@@ -156,6 +169,20 @@ export default function RecommendationsPage() {
                 <div className="partner-title">
                   <h2>{p.displayName}</h2>
                   <span className="rank">#{i + 1}</span>
+                  <div className="card-actions">
+                    {confirmBlock === p.partnerId ? (
+                      <span className="confirm-inline">
+                        Block {p.displayName}?
+                        <button className="btn danger small" onClick={() => block(p)}>Block</button>
+                        <button className="btn quiet small" onClick={() => setConfirmBlock(null)}>Keep</button>
+                      </span>
+                    ) : (
+                      <button className="btn quiet small" onClick={() => setConfirmBlock(p.partnerId)}
+                        title={`Stop matching with ${p.displayName}`}>
+                        <Icon name="ban" size={14} />Block
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="reason"><Icon name="sparkles" size={14} />{p.reason}</p>
                 {p.bio && <p className="bio">{p.bio}</p>}

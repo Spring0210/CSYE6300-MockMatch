@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import Avatar from '../components/Avatar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
@@ -85,6 +86,44 @@ function AboutSection({ user, setUser }) {
           </button>
         </div>
       </form>
+    </section>
+  );
+}
+
+// Students this user blocked; unblocking makes them eligible again.
+function BlockedSection() {
+  const [blocked, setBlocked] = useState(null);
+  const [error, setError] = useState('');
+  const load = () => api.blocks().then(setBlocked).catch((e) => setError(e.message));
+  useEffect(() => {
+    load();
+  }, []);
+
+  const unblock = async (userId) => {
+    try {
+      await api.unblock(userId);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  return (
+    <section className="card">
+      <div className="section-title"><Icon name="ban" size={18} /><h2>Blocked students</h2></div>
+      <p className="section-desc">You and the people below are never suggested to each other and cannot invite each other.</p>
+      <Notice onClose={() => setError('')}>{error}</Notice>
+      {blocked && blocked.length === 0 && <p className="muted small" style={{ margin: 0 }}>You have not blocked anyone.</p>}
+      {blocked && blocked.length > 0 && (
+        <ul className="slot-list" style={{ marginTop: 0 }}>
+          {blocked.map((b) => (
+            <li key={b.userId}>
+              <span className="slot-time"><Avatar name={b.displayName} size={28} />{b.displayName}</span>
+              <button className="btn ghost small" onClick={() => unblock(b.userId)}>Unblock</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -222,6 +261,8 @@ export default function ProfilePage() {
           </ul>
         )}
       </section>
+
+      <BlockedSection />
     </div>
   );
 }

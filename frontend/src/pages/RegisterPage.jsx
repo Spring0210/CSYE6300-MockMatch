@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
 import Notice from '../components/Notice.jsx';
 import TopicPicker from '../components/TopicPicker.jsx';
 import { browserTimeZone } from '../format.js';
@@ -31,27 +32,30 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="card auth-card">
-        <h1 className="brand-lg">Create your account</h1>
-        <form onSubmit={submit} className="form">
-          <label>Name<input value={form.displayName} onChange={set('displayName')} required maxLength={60} /></label>
-          <label>Email<input type="email" value={form.email} onChange={set('email')} required /></label>
-          <label>Password (8+ characters)<input type="password" value={form.password} onChange={set('password')} required minLength={8} /></label>
-          <fieldset>
-            <legend>I want to practise</legend>
-            <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
-          </fieldset>
-          <fieldset>
-            <legend>Topics I can help a partner practise (optional)</legend>
-            <TopicPicker value={coaches} onChange={setCoaches} name="Topics I can help a partner practise (optional)" />
-          </fieldset>
-          <p className="small muted">Time zone: {browserTimeZone()}</p>
-          <Notice>{error}</Notice>
-          <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
-        </form>
-        <p className="muted small">Already registered? <Link to="/login">Log in</Link></p>
-      </div>
-    </div>
+    <AuthLayout>
+      <h1>Create your account</h1>
+      <p className="lead">It takes a minute. You can change everything later.</p>
+      <form onSubmit={submit} className="form">
+        <label>Name<input value={form.displayName} onChange={set('displayName')} placeholder="Your name" required maxLength={60} /></label>
+        <label>Email<input type="email" value={form.email} onChange={set('email')} placeholder="you@northeastern.edu" required /></label>
+        <label>Password
+          <input type="password" value={form.password} onChange={set('password')} placeholder="At least 8 characters" required minLength={8} />
+        </label>
+        <fieldset>
+          <legend>I want to practise</legend>
+          <TopicPicker value={wants} onChange={setWants} name="I want to practise" />
+        </fieldset>
+        <fieldset>
+          <legend>I can help a partner practise <span className="muted">(optional)</span></legend>
+          <TopicPicker value={coaches} onChange={setCoaches} name="Topics I can help a partner practise (optional)" />
+        </fieldset>
+        <p className="small muted">Your time zone: {browserTimeZone()}</p>
+        <Notice>{error}</Notice>
+        <button className="btn primary block" disabled={busy}>
+          {busy ? <><span className="spinner" /> Creating…</> : 'Create account'}
+        </button>
+      </form>
+      <p className="auth-switch">Already registered? <Link to="/login">Log in</Link></p>
+    </AuthLayout>
   );
 }

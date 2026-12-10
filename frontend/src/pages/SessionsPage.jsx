@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { TOPIC_LABEL, browserTimeZone, formatDateTime, formatRange } from '../format.js';
 
@@ -53,27 +58,34 @@ function SessionCard({ inv, selected, onChanged, onError }) {
   return (
     <li ref={card} tabIndex={selected ? -1 : undefined} className={`card session${selected ? ' selected-session' : ''}`}>
       <div className="session-head">
-        <div>
-          <h2>{sent ? `You invited ${other.displayName}` : `${other.displayName} invited you`}</h2>
-          <p className="muted small">
-            {TOPIC_LABEL[inv.topic]} · {formatRange(inv.start, inv.end)}
-          </p>
+        <div className="session-who">
+          <Avatar name={other.displayName} size={42} />
+          <div>
+            <h2>{sent ? `You invited ${other.displayName}` : `${other.displayName} invited you`}</h2>
+            <div className="session-meta">
+              <span><Icon name="target" size={14} />{TOPIC_LABEL[inv.topic]}</span>
+              <span><Icon name="clock" size={14} />{formatRange(inv.start, inv.end)}</span>
+            </div>
+          </div>
         </div>
         <StatusBadge status={inv.status} />
       </div>
-      {inv.message && <p className="quote">“{inv.message}”</p>}
-      {inv.statusNote && <p className="small muted">{inv.statusNote}</p>}
-      {inv.status === 'CONFIRMED' && (
-        <p className="small">
-          Meeting link:{' '}
-          {inv.meetingLink ? <a href={inv.meetingLink} target="_blank" rel="noreferrer">{inv.meetingLink}</a>
-            : <span className="muted">not added yet</span>}
-        </p>
+      {(inv.message || inv.statusNote || inv.status === 'CONFIRMED' || (inv.status === 'COMPLETED' && inv.meetingLink)) && (
+        <div className="session-body">
+          {inv.message && <p className="quote">“{inv.message}”</p>}
+          {inv.statusNote && <p className="status-note">{inv.statusNote}</p>}
+          {inv.status === 'CONFIRMED' && (inv.meetingLink ? (
+            <div className="meeting-link"><Icon name="link" size={15} />
+              <a href={inv.meetingLink} target="_blank" rel="noreferrer">{inv.meetingLink}</a></div>
+          ) : (
+            <div className="meeting-link missing"><Icon name="link" size={15} />No meeting link yet</div>
+          ))}
+          {inv.status === 'COMPLETED' && inv.meetingLink && <p className="status-note">Link: {inv.meetingLink}</p>}
+        </div>
       )}
-      {inv.status === 'COMPLETED' && inv.meetingLink && <p className="small muted">Link: {inv.meetingLink}</p>}
 
       {inv.allowedActions.length > 0 && (
-        <fieldset className="row session-actions" disabled={busy} aria-label="Invitation actions">
+        <fieldset className="session-actions" disabled={busy} aria-label="Invitation actions">
           {mode ? (
             <>
               <input className="grow" autoFocus value={text} onChange={(e) => setText(e.target.value)}
@@ -81,19 +93,19 @@ function SessionCard({ inv, selected, onChanged, onError }) {
               {mode === 'link' && <button className="btn primary small" onClick={() => run(() => api.setMeetingLink(inv.id, text))}>Save link</button>}
               {mode === 'decline' && <button className="btn danger small" onClick={() => run(() => api.decline(inv.id, text))}>Decline</button>}
               {mode === 'cancel' && <button className="btn danger small" onClick={() => run(() => api.cancel(inv.id, text))}>{inv.status === 'PENDING' ? 'Withdraw' : 'Cancel session'}</button>}
-              <button className="btn ghost small" onClick={() => setMode(null)}>Back</button>
+              <button className="btn quiet small" onClick={() => setMode(null)}>Back</button>
             </>
           ) : (
             <>
-              {can('ACCEPT') && <button className="btn primary small" onClick={() => run(() => api.accept(inv.id))}>Accept</button>}
+              {can('ACCEPT') && <button className="btn primary small" onClick={() => run(() => api.accept(inv.id))}><Icon name="check" size={15} />Accept</button>}
               {can('DECLINE') && <button className="btn ghost small" onClick={() => open('decline')}>Decline</button>}
-              {can('UPDATE_LINK') && <button className="btn primary small" onClick={() => open('link')}>{inv.meetingLink ? 'Change link' : 'Add meeting link'}</button>}
-              {can('CANCEL') && <button className="btn ghost small" onClick={() => open('cancel')}>{inv.status === 'PENDING' ? 'Withdraw' : 'Cancel session'}</button>}
+              {can('UPDATE_LINK') && <button className="btn secondary small" onClick={() => open('link')}><Icon name="link" size={15} />{inv.meetingLink ? 'Change link' : 'Add meeting link'}</button>}
+              {can('CANCEL') && <button className="btn danger-ghost small" onClick={() => open('cancel')}>{inv.status === 'PENDING' ? 'Withdraw' : 'Cancel session'}</button>}
             </>
           )}
         </fieldset>
       )}
-      <p className="tiny muted">Sent {formatDateTime(inv.createdAt)}</p>
+      <p className="tiny">Sent {formatDateTime(inv.createdAt)}</p>
     </li>
   );
 }
@@ -136,25 +148,31 @@ export default function SessionsPage() {
 
   return (
     <div className="page">
-      <h1>My sessions</h1>
-      <div className="segmented" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''}
-            onClick={() => switchTab(t.key)}>{t.label}</button>
-        ))}
+      <PageHeader title="My sessions" subtitle={`Invitations you sent and received, and your confirmed sessions. Times in ${browserTimeZone()}.`} />
+      <div className="toolbar">
+        <div className="segmented" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''}
+              onClick={() => switchTab(t.key)}>{t.label}</button>
+          ))}
+        </div>
       </div>
       <Notice onClose={() => setError('')}>{error}</Notice>
-      {!current && <p role="status" className="muted">Loading sessions…</p>}
+      {!current && <Skeleton rows={3} />}
       {current?.error && <Notice>{current.error} <button className="btn ghost small" onClick={refresh}>Retry</button></Notice>}
       {selectedId && items && !items.some((i) => String(i.id) === selectedId)
         && <Notice kind="info">This invitation is unavailable.</Notice>}
-      {items?.length > 0 && <p className="muted small">Session times in {browserTimeZone()}</p>}
-      {items && items.length === 0 && <p className="muted">Nothing here yet. Find a partner and send an invitation.</p>}
-      {upcoming.length > 0 && <h3>Active</h3>}
+      {items && items.length === 0 && (
+        <EmptyState icon="calendar" title="Nothing here yet"
+          action={<Link className="btn primary small" to="/partners"><Icon name="users" size={15} />Find a partner</Link>}>
+          Pick a shared hour on a partner's card to send your first invitation.
+        </EmptyState>
+      )}
+      {upcoming.length > 0 && <h3>Active · {upcoming.length}</h3>}
       <ul className="session-list">
         {upcoming.map(renderSession)}
       </ul>
-      {history.length > 0 && <h3>History</h3>}
+      {history.length > 0 && <h3>History · {history.length}</h3>}
       <ul className="session-list">
         {history.map(renderSession)}
       </ul>

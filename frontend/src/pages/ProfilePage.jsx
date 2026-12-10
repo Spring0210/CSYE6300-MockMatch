@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
+import PageHeader from '../components/PageHeader.jsx';
 import TopicPicker from '../components/TopicPicker.jsx';
 import { browserTimeZone, formatRange } from '../format.js';
 
@@ -95,57 +98,61 @@ export default function ProfilePage() {
 
   return (
     <div className="page">
-      <h1>My practice profile</h1>
+      <PageHeader title="Practice profile"
+        subtitle="What you want to practise, what you can help with, and when you are free. Partners are matched on all three." />
       <Notice kind={msg.kind} onClose={() => setMsg({ ...msg, text: '' })}>{msg.text}</Notice>
 
       <section className="card">
-        <h2>What do you want to practise?</h2>
+        <div className="section-title"><Icon name="target" size={18} /><h2>Topics</h2></div>
+        <p className="section-desc">Choose at least one topic to practise. Coaching topics are optional and let you swap help with a partner.</p>
         <div className="grid-2">
-          <div>
-            <h3>I want to practise</h3>
+          <fieldset>
+            <legend>I want to practise</legend>
             <TopicPicker value={wants} name="I want to practise" disabled={savingTopics}
               onChange={(topics) => {
                 setWants(topics);
                 setTopicMessage(null);
               }} />
-          </div>
-          <div>
-            <h3>Topics I can help a partner practise (optional)</h3>
+          </fieldset>
+          <fieldset>
+            <legend>I can help a partner practise <span className="muted">(optional)</span></legend>
             <TopicPicker value={coaches} name="Topics I can help a partner practise (optional)" disabled={savingTopics}
               onChange={(topics) => {
                 setCoaches(topics);
                 setTopicMessage(null);
               }} />
-          </div>
+          </fieldset>
         </div>
-        <button type="button" className="btn primary" onClick={saveTopics} disabled={savingTopics}>
-          {savingTopics ? 'Saving…' : 'Save preferences'}
-        </button>
         {topicMessage && (
           <Notice kind={topicMessage.kind} onClose={() => setTopicMessage(null)}>{topicMessage.text}</Notice>
         )}
+        <button type="button" className="btn primary" onClick={saveTopics} disabled={savingTopics}>
+          {savingTopics ? <><span className="spinner" /> Saving…</> : 'Save preferences'}
+        </button>
       </section>
 
       <section className="card">
-        <h2>When are you free?</h2>
-        <p className="muted small">Each slot is 60 minutes. Enter times in your local time zone ({browserTimeZone()}).</p>
-        {slots.some((slot) => !slot.booked) && (
-          <p className="muted small">Removing a slot cancels pending invitations for that time.</p>
-        )}
-        <form className="row" onSubmit={addSlot}>
+        <div className="section-title"><Icon name="calendar" size={18} /><h2>Availability</h2></div>
+        <p className="section-desc">
+          Each slot is 60 minutes, in your local time zone ({browserTimeZone()}).
+          {slots.some((slot) => !slot.booked) && ' Removing a slot cancels pending invitations for that time.'}
+        </p>
+        <form className="row" onSubmit={addSlot} style={{ marginTop: 0 }}>
           <label>Date<input name="date" type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })} required /></label>
           <label>Start time<input name="time" type="time" step="1800" value={slotForm.time} onChange={(e) => setSlotForm({ ...slotForm, time: e.target.value })} required /></label>
-          <button className="btn primary">Add slot</button>
+          <button className="btn primary"><Icon name="plus" size={16} />Add slot</button>
         </form>
         {slots.length === 0 ? (
-          <p className="muted">No upcoming slots yet. Add a few so classmates can find you.</p>
+          <div style={{ marginTop: 16 }}>
+            <EmptyState icon="calendar" title="No upcoming slots">Add a few free hours so classmates can find you.</EmptyState>
+          </div>
         ) : (
           <ul className="slot-list">
             {slots.map((s) => (
               <li key={s.id}>
-                <span>{formatRange(s.start, s.end)}</span>
-                {s.booked ? <span className="badge status-confirmed">Booked</span>
-                  : <button className="btn ghost small" onClick={() => removeSlot(s.id)}>Remove</button>}
+                <span className="slot-time"><Icon name="clock" size={16} />{formatRange(s.start, s.end)}</span>
+                {s.booked ? <span className="badge status-confirmed"><span className="dot" />Booked</span>
+                  : <button className="btn danger-ghost small" onClick={() => removeSlot(s.id)}><Icon name="trash" size={15} />Remove</button>}
               </li>
             ))}
           </ul>

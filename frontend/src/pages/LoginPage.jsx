@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import AuthLayout from '../components/AuthLayout.jsx';
+import Avatar from '../components/Avatar.jsx';
+import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
 
-const DEMO = ['murphy', 'ben', 'kevin', 'admin'];
+const DEMO = [
+  { id: 'murphy', role: 'Wants OOD' },
+  { id: 'ben', role: 'Wants Algorithm' },
+  { id: 'kevin', role: 'Wants Algorithm' },
+  { id: 'admin', role: 'Administrator' },
+];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-// Login form; the demo-account chips below just prefill the seeded accounts for grading/demo purposes.
+// Login form; the demo-account buttons prefill the seeded accounts for grading/demo purposes.
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -29,28 +38,30 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="card auth-card">
-        <h1 className="brand-lg">MockMatch</h1>
-        <p className="muted">Find a classmate with a shared free hour to practise interview questions together.</p>
-        <form onSubmit={submit} className="form">
-          <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
-          <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-          <Notice>{error}</Notice>
-          <button className="btn primary" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-        </form>
-        <p className="muted small">New here? <Link to="/register">Create an account</Link></p>
-        <div className="demo-box">
-          <span className="small muted">Demo accounts (password <code>password123</code>):</span>
-          <div className="chips">
-            {DEMO.map((d) => (
-              <button key={d} type="button" className="chip" onClick={() => { setEmail(`${d}@mockmatch.dev`); setPassword('password123'); }}>
-                {d[0].toUpperCase() + d.slice(1)}
-              </button>
-            ))}
-          </div>
+    <AuthLayout>
+      <h1>Welcome back</h1>
+      <p className="lead">Log in to find a partner and manage your sessions.</p>
+      <form onSubmit={submit} className="form">
+        <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@northeastern.edu" required autoFocus /></label>
+        <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
+        <Notice>{error}</Notice>
+        <button className="btn primary block" disabled={busy}>
+          {busy ? <><span className="spinner" /> Logging in…</> : 'Log in'}
+        </button>
+      </form>
+      <p className="auth-switch">New to MockMatch? <Link to="/register">Create an account</Link></p>
+      <div className="demo-box">
+        <div className="demo-box-title"><Icon name="sparkles" size={14} />Demo accounts · password <code>password123</code></div>
+        <div className="demo-grid">
+          {DEMO.map((d) => (
+            <button key={d.id} type="button" className="demo-account"
+              onClick={() => { setEmail(`${d.id}@mockmatch.dev`); setPassword('password123'); }}>
+              <Avatar name={cap(d.id)} size={30} />
+              <span><strong>{cap(d.id)}</strong><small>{d.role}</small></span>
+            </button>
+          ))}
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

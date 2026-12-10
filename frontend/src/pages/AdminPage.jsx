@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
 import Notice from '../components/Notice.jsx';
+import PageHeader from '../components/PageHeader.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
 
@@ -18,18 +20,29 @@ export default function AdminPage() {
 
   const topics = (list) => list.map((t) => TOPIC_LABEL[t]).join(', ') || '—';
 
+  const count = (status) => invitations.filter((i) => i.status === status).length;
+
   return (
     <div className="page wide">
-      <h1>Administration</h1>
+      <PageHeader title="Administration" subtitle="Read-only overview of every account and every invitation." />
       <Notice>{error}</Notice>
+      <div className="stat-grid">
+        <div className="card stat"><div className="stat-label">Users</div><div className="stat-value">{users.length}</div></div>
+        <div className="card stat"><div className="stat-label">Invitations</div><div className="stat-value">{invitations.length}</div></div>
+        <div className="card stat"><div className="stat-label">Confirmed</div><div className="stat-value">{count('CONFIRMED')}</div></div>
+        <div className="card stat"><div className="stat-label">Completed</div><div className="stat-value">{count('COMPLETED')}</div></div>
+      </div>
       <section className="card">
-        <h2>Users ({users.length})</h2>
+        <h2>Users</h2>
+        <p className="section-desc">{users.length} accounts</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Wants to practise</th><th>Can coach</th><th>Time zone</th><th>Joined</th></tr></thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id}><td>{u.displayName}</td><td>{u.email}</td><td>{u.role}</td>
+                <tr key={u.id}>
+                  <td><span className="cell-user"><Avatar name={u.displayName} size={28} />{u.displayName}</span></td>
+                  <td>{u.email}</td><td>{u.role === 'ADMIN' ? 'Admin' : 'Student'}</td>
                   <td>{topics(u.wantsToPractice)}</td><td>{topics(u.canCoach)}</td><td>{u.timezone}</td>
                   <td>{formatDateTime(u.createdAt)}</td></tr>
               ))}
@@ -38,7 +51,8 @@ export default function AdminPage() {
         </div>
       </section>
       <section className="card">
-        <h2>Invitations and sessions ({invitations.length})</h2>
+        <h2>Invitations and sessions</h2>
+        <p className="section-desc">{invitations.length} in total, newest first</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Invited by</th><th>Invited partner</th><th>Topic</th><th>When</th><th>Status</th><th>Note</th></tr></thead>

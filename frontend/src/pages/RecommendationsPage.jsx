@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import Avatar from '../components/Avatar.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import Icon from '../components/Icon.jsx';
 import Notice from '../components/Notice.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import { TOPIC_LABEL, browserTimeZone, formatRange } from '../format.js';
 
 // Native <dialog>-based modal for composing and sending an invitation to a recommended partner.
@@ -41,17 +46,27 @@ function InviteDialog({ draft, onClose, onFinish }) {
       onCancel={(e) => { e.preventDefault(); if (!sending) onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget && !sending) onClose(); }}>
       <form className="card dialog" onSubmit={sendInvite}>
-        <h2 id="invite-title">Invite {draft.displayName}</h2>
-        <p><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · 60 minutes</p>
-        <p>{formatRange(draft.start)} ({browserTimeZone()})</p>
+        <div className="dialog-head">
+          <Avatar name={draft.displayName} size={44} />
+          <div>
+            <h2 id="invite-title">Invite {draft.displayName}</h2>
+            <p className="muted small" style={{ margin: 0 }}>They will get a notification and can accept or decline.</p>
+          </div>
+        </div>
+        <div className="dialog-summary">
+          <div><Icon name="target" size={16} /><span><b>{TOPIC_LABEL[draft.topic]}</b> mock interview · 60 minutes</span></div>
+          <div><Icon name="clock" size={16} /><span>{formatRange(draft.start)} <span className="muted">({browserTimeZone()})</span></span></div>
+        </div>
         <Notice>{error}</Notice>
-        <label className="form">Message (optional)
+        <label>Message <span className="field-hint"><span>Optional</span><span>{message.length}/500</span></span>
           <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
-            disabled={sending} />
+            placeholder="Hi! Want to run an OOD round together?" disabled={sending} />
         </label>
         <div className="row end">
           <button type="button" className="btn ghost" onClick={onClose} disabled={sending}>Cancel</button>
-          <button className="btn primary" disabled={sending}>{sending ? 'Sending…' : 'Send invitation'}</button>
+          <button className="btn primary" disabled={sending}>
+            {sending ? <><span className="spinner" /> Sending…</> : <>Send invitation <Icon name="arrowRight" size={16} /></>}
+          </button>
         </div>
       </form>
     </dialog>
@@ -93,10 +108,16 @@ export default function RecommendationsPage() {
 
   return (
     <div className="page">
-      <h1>Find a practice partner</h1>
+      <PageHeader title="Find a practice partner"
+        subtitle="Classmates who share a free hour with you and either want the same topic or can swap coaching.">
+        <button className="btn ghost small" onClick={refresh} disabled={!current}>
+          <Icon name="refresh" size={15} />Refresh
+        </button>
+      </PageHeader>
       <div className="toolbar">
-        <label className="inline">Practise
-          <select value={query.topic} onChange={(e) => setQuery({ ...query, topic: e.target.value })}>
+        <label className="inline">
+          <span className="sr-only">Topic</span>
+          <select value={query.topic} onChange={(e) => setQuery({ ...query, topic: e.target.value })} aria-label="Topic">
             {Object.entries(TOPIC_LABEL).map(([t, label]) => <option key={t} value={t}>{label}</option>)}
           </select>
         </label>
@@ -110,47 +131,61 @@ export default function RecommendationsPage() {
             ))}
           </div>
         )}
-        <button className="btn ghost small" onClick={refresh} disabled={!current}>Refresh</button>
       </div>
-      <p className="muted small">{strategies.find((s) => s.key === query.strategy)?.description}</p>
-      {!current && <p className="muted" role="status">Loading recommendations…</p>}
+      <p className="toolbar-hint">
+        <Icon name="sparkles" size={14} />
+        {strategies.find((s) => s.key === query.strategy)?.description || 'Ranking partners…'}
+        {data?.partners.length > 0 && <> · times in {browserTimeZone()}</>}
+      </p>
       <Notice>{current?.error}</Notice>
       {notice && <Notice kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Notice>}
+      {!current && <Skeleton rows={2} />}
       {data?.hint && (
-        <Notice kind="info">
-          {data.hint} <Link to="/profile">Update my profile</Link>
-        </Notice>
+        <EmptyState icon={data.hint.startsWith('Add') ? 'calendar' : 'users'} title="No partners yet"
+          action={<Link className="btn secondary small" to="/profile">Update my profile</Link>}>
+          {data.hint}
+        </EmptyState>
       )}
 
-      {data?.partners.length > 0 && <p className="muted small">Shared times in {browserTimeZone()}</p>}
       <ol className="partner-list">
         {data?.partners.map((p, i) => (
-          <li key={p.partnerId} className="card partner">
+          <li key={p.partnerId} className="card partner interactive">
             <div className="partner-head">
-              <span className="rank">#{i + 1}</span>
-              <div>
-                <h2>{p.displayName}</h2>
-                <p className="muted small">{p.reason} · earliest {formatRange(p.earliestSlot)}</p>
+              <Avatar name={p.displayName} size={48} />
+              <div className="partner-main">
+                <div className="partner-title">
+                  <h2>{p.displayName}</h2>
+                  <span className="rank">#{i + 1}</span>
+                </div>
+                <p className="reason"><Icon name="sparkles" size={14} />{p.reason}</p>
+                <ul className="pills">
+                  <li className="pill"><Icon name="clock" size={13} />Earliest {formatRange(p.earliestSlot)}</li>
+                  {p.timezone && <li className="pill"><Icon name="globe" size={13} />{p.timezone}</li>}
+                </ul>
               </div>
             </div>
-            <div className="slot-buttons">
-              {p.commonSlots.map((s) => {
-                const received = p.receivedInvitations?.find((invitation) => invitation.start === s);
-                if (received) {
+            <div className="slot-section">
+              <div className="slot-label">Pick a shared hour</div>
+              <div className="slot-buttons">
+                {p.commonSlots.map((s) => {
+                  const received = p.receivedInvitations?.find((invitation) => invitation.start === s);
+                  if (received) {
+                    return (
+                      <Link key={s} className="btn slot received-slot" to={`/sessions?invitation=${received.invitationId}`}>
+                        {formatRange(s)} <span>View received invitation →</span>
+                      </Link>
+                    );
+                  }
+                  const invited = p.invitedSlots.includes(s);
                   return (
-                    <Link key={s} className="btn slot received-slot" to={`/sessions?invitation=${received.invitationId}`}>
-                      {formatRange(s)} <span>View received invitation</span>
-                    </Link>
+                    <button key={s} className={`btn slot${invited ? ' invited' : ''}`} disabled={invited}
+                      onClick={() => setDraft({ partnerId: p.partnerId, displayName: p.displayName, topic: data.topic, start: s })}>
+                      <Icon name={invited ? 'check' : 'clock'} size={14} />
+                      {formatRange(s)}{invited ? ' · invited' : ''}
+                    </button>
                   );
-                }
-                const invited = p.invitedSlots.includes(s);
-                return (
-                  <button key={s} className="btn slot" disabled={invited}
-                    onClick={() => setDraft({ partnerId: p.partnerId, displayName: p.displayName, topic: data.topic, start: s })}>
-                    {formatRange(s)}{invited ? ' · invited' : ''}
-                  </button>
-                );
-              })}
+                })}
+              </div>
             </div>
           </li>
         ))}

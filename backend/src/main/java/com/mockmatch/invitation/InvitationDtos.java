@@ -1,6 +1,7 @@
 package com.mockmatch.invitation;
 
 import com.mockmatch.user.Topic;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -27,14 +28,26 @@ public final class InvitationDtos {
     public record PersonView(Long id, String displayName) {
     }
 
+    public record FeedbackRequest(@NotBlank(message = "Write some feedback first")
+                                  @Size(max = SessionFeedback.MAX_LENGTH,
+                                          message = "Feedback must be at most 1000 characters") String text) {
+    }
+
+    public record FeedbackView(String text, Instant createdAt) {
+        static FeedbackView of(SessionFeedback f) {
+            return new FeedbackView(f.getText(), f.getCreatedAt());
+        }
+    }
+
     /**
      * direction is SENT or RECEIVED from the viewer's point of view (null for the admin view).
-     * meetingLink is only included for participants.
+     * meetingLink and feedback are only included for participants.
      */
     public record InvitationView(Long id, PersonView sender, PersonView receiver, Topic topic,
                                  Instant start, Instant end, String message, InvitationStatus status,
                                  String statusNote, String meetingLink, String direction,
-                                 Set<InvitationAction> allowedActions, Instant createdAt, Instant updatedAt) {
+                                 Set<InvitationAction> allowedActions, Instant createdAt, Instant updatedAt,
+                                 FeedbackView myFeedback, FeedbackView partnerFeedback) {
 
         public static InvitationView forViewer(Invitation i, Long viewerId) {
             boolean participant = i.isParticipant(viewerId);
@@ -43,7 +56,10 @@ public final class InvitationDtos {
                     i.getStartTime(), i.getEndTime(), i.getMessage(), i.getStatus(), i.getStatusNote(),
                     participant ? i.getMeetingLink() : null,
                     !participant ? null : i.isSender(viewerId) ? "SENT" : "RECEIVED",
-                    i.allowedActions(viewerId), i.getCreatedAt(), i.getUpdatedAt());
+                    i.allowedActions(viewerId), i.getCreatedAt(), i.getUpdatedAt(),
+                    participant ? i.feedbackFrom(viewerId).map(FeedbackView::of).orElse(null) : null,
+                    participant ? i.feedbackFrom(i.counterpartOf(viewerId).getId()).map(FeedbackView::of).orElse(null)
+                            : null);
         }
 
         private static PersonView person(Long id, String name) {

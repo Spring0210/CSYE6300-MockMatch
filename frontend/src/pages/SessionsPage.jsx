@@ -19,7 +19,7 @@ const TABS = [
 // Single invitation/session row with its status-dependent set of allowed actions (accept/decline/etc).
 function SessionCard({ inv, selected, onChanged, onError }) {
   const card = useRef(null);
-  const [mode, setMode] = useState(null); // 'decline' | 'cancel' | 'link'
+  const [mode, setMode] = useState(null); // 'decline' | 'cancel' | 'link' | 'feedback'
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const sent = inv.direction === 'SENT';
@@ -70,7 +70,8 @@ function SessionCard({ inv, selected, onChanged, onError }) {
         </div>
         <StatusBadge status={inv.status} />
       </div>
-      {(inv.message || inv.statusNote || inv.status === 'CONFIRMED' || (inv.status === 'COMPLETED' && inv.meetingLink)) && (
+      {(inv.message || inv.statusNote || inv.status === 'CONFIRMED' || inv.myFeedback || inv.partnerFeedback
+        || (inv.status === 'COMPLETED' && inv.meetingLink)) && (
         <div className="session-body">
           {inv.message && <p className="quote">“{inv.message}”</p>}
           {inv.statusNote && <p className="status-note">{inv.statusNote}</p>}
@@ -81,12 +82,39 @@ function SessionCard({ inv, selected, onChanged, onError }) {
             <div className="meeting-link missing"><Icon name="link" size={15} />No meeting link yet</div>
           ))}
           {inv.status === 'COMPLETED' && inv.meetingLink && <p className="status-note">Link: {inv.meetingLink}</p>}
+          {inv.partnerFeedback && (
+            <div className="feedback partner">
+              <div className="feedback-head"><Icon name="message" size={14} />Feedback from {other.displayName}
+                <span className="feedback-date">{formatDateTime(inv.partnerFeedback.createdAt)}</span></div>
+              <p>{inv.partnerFeedback.text}</p>
+            </div>
+          )}
+          {inv.myFeedback && (
+            <div className="feedback mine">
+              <div className="feedback-head"><Icon name="check" size={14} />Your feedback for {other.displayName}
+                <span className="feedback-date">{formatDateTime(inv.myFeedback.createdAt)}</span></div>
+              <p>{inv.myFeedback.text}</p>
+            </div>
+          )}
         </div>
       )}
 
       {inv.allowedActions.length > 0 && (
         <fieldset className="session-actions" disabled={busy} aria-label="Invitation actions">
-          {mode ? (
+          {mode === 'feedback' ? (
+            <div className="feedback-form">
+              <label>Feedback for {other.displayName}
+                <textarea rows={4} maxLength={1000} autoFocus value={text} onChange={(e) => setText(e.target.value)}
+                  placeholder="What went well? What should they practise next?" />
+                <span className="field-hint"><span>Only {other.displayName} can see this.</span><span>{text.length}/1000</span></span>
+              </label>
+              <div className="row end" style={{ marginTop: 0 }}>
+                <button className="btn quiet small" onClick={() => setMode(null)}>Cancel</button>
+                <button className="btn primary small" disabled={!text.trim()}
+                  onClick={() => run(() => api.leaveFeedback(inv.id, text))}>Send feedback</button>
+              </div>
+            </div>
+          ) : mode ? (
             <>
               <input className="grow" autoFocus value={text} onChange={(e) => setText(e.target.value)}
                 placeholder={mode === 'link' ? 'https://zoom.us/j/…  ·  meet.google.com  ·  teams.microsoft.com' : 'Reason (optional)'} />
@@ -100,6 +128,7 @@ function SessionCard({ inv, selected, onChanged, onError }) {
               {can('ACCEPT') && <button className="btn primary small" onClick={() => run(() => api.accept(inv.id))}><Icon name="check" size={15} />Accept</button>}
               {can('DECLINE') && <button className="btn ghost small" onClick={() => open('decline')}>Decline</button>}
               {can('UPDATE_LINK') && <button className="btn secondary small" onClick={() => open('link')}><Icon name="link" size={15} />{inv.meetingLink ? 'Change link' : 'Add meeting link'}</button>}
+              {can('LEAVE_FEEDBACK') && <button className="btn primary small" onClick={() => open('feedback')}><Icon name="message" size={15} />Leave feedback</button>}
               {can('CANCEL') && <button className="btn danger-ghost small" onClick={() => open('cancel')}>{inv.status === 'PENDING' ? 'Withdraw' : 'Cancel session'}</button>}
             </>
           )}

@@ -107,4 +107,28 @@ class InvitationStateTest {
         assertEquals(InvitationStatus.CANCELLED, inv.getStatus());
         assertEquals("Cancelled by Ben: sick", inv.getStatusNote());
     }
+
+    @Test
+    void feedbackOnlyInCompletedOncePerParticipant() {
+        Invitation inv = pending();
+        assertThrows(IllegalTransitionException.class, () -> inv.leaveFeedback(1L, "Great session", now));
+        inv.accept(2L, now);
+        assertThrows(IllegalTransitionException.class, () -> inv.leaveFeedback(1L, "Great session", now));
+        inv.advanceClock(inv.getEndTime());
+
+        assertEquals(Set.of(InvitationAction.LEAVE_FEEDBACK), inv.allowedActions(1L));
+        assertEquals(Set.of(InvitationAction.LEAVE_FEEDBACK), inv.allowedActions(2L));
+        assertTrue(inv.allowedActions(3L).isEmpty());
+
+        inv.leaveFeedback(1L, "Clear OOD walkthrough", inv.getEndTime());
+        assertTrue(inv.hasFeedbackFrom(1L));
+        assertEquals("Clear OOD walkthrough", inv.feedbackFrom(1L).orElseThrow().getText());
+        assertTrue(inv.allowedActions(1L).isEmpty());
+        assertEquals(Set.of(InvitationAction.LEAVE_FEEDBACK), inv.allowedActions(2L));
+
+        ApiException twice = assertThrows(ApiException.class, () -> inv.leaveFeedback(1L, "again", inv.getEndTime()));
+        assertEquals(409, twice.getStatus().value());
+        ApiException stranger = assertThrows(ApiException.class, () -> inv.leaveFeedback(3L, "hi", inv.getEndTime()));
+        assertEquals(403, stranger.getStatus().value());
+    }
 }

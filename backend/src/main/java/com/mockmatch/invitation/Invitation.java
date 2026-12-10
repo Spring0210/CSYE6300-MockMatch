@@ -17,6 +17,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
@@ -26,6 +28,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -96,6 +99,10 @@ public class Invitation {
     @Version
     private Long version;
 
+    /** Written feedback, at most one per participant; only a COMPLETED session accepts it. */
+    @OneToMany(mappedBy = "invitation", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SessionFeedback> feedback = new ArrayList<>();
+
     /** Changes recorded since the last {@link #drainEvents()}; turned into events once the id is known. */
     @Transient
     private List<PendingEvent> pendingEvents = new ArrayList<>();
@@ -130,6 +137,10 @@ public class Invitation {
         state().updateMeetingLink(this, actorId, link, now);
     }
 
+    public void leaveFeedback(Long actorId, String text, Instant now) {
+        state().leaveFeedback(this, actorId, text, now);
+    }
+
     /** Applies time-based transitions (PENDING -> EXPIRED, CONFIRMED -> COMPLETED). Returns true if changed. */
     public boolean advanceClock(Instant now) {
         return state().onTimePassed(this, now);
@@ -150,6 +161,21 @@ public class Invitation {
         recordEvent(eventFor(next), actorId, previous, note, now);
     }
 
+    /** Called by CompletedState once it has checked who may write. */
+    public void addFeedbackInternal(Long authorId, String text, Instant now) {
+        User author = isSender(authorId) ? sender : receiver;
+        feedback.add(new SessionFeedback(this, author, counterpartOf(authorId), text, now));
+        recordEvent(InvitationEventType.FEEDBACK_LEFT, authorId, null, now);
+    }
+
+    public boolean hasFeedbackFrom(Long userId) {
+        return feedbackFrom(userId).isPresent();
+    }
+
+    public Optional<SessionFeedback> feedbackFrom(Long userId) {
+        return feedback.stream().filter(f -> f.getAuthor().getId().equals(userId)).findFirst();
+    }
+
     public void setMeetingLinkInternal(String link, Long actorId, Instant now) {
         this.meetingLink = link;
         this.updatedAt = now;
@@ -163,9 +189,6 @@ public class Invitation {
 
     private void recordEvent(InvitationEventType type, Long actorId, InvitationStatus previous,
                              String note, Instant now) {
-        if (pendingEvents == null) {
-            pendingEvents = new ArrayList<>(); // entities loaded by JPA skip field initialisers
-        }
         pendingEvents.add(new PendingEvent(type, actorId, previous, note, now));
     }
 
@@ -182,7 +205,7 @@ public class Invitation {
 
     /** Returns the events recorded since the last call and forgets them. */
     public List<InvitationEvent> drainEvents() {
-        if (pendingEvents == null || pendingEvents.isEmpty()) {
+        if (pendingEvents.isEmpty()) {
             return List.of();
         }
         List<InvitationEvent> events = pendingEvents.stream()

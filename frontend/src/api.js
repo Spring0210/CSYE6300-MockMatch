@@ -60,6 +60,7 @@ export const api = {
   decline: (id, reason) => request('POST', `/api/invitations/${id}/decline`, { reason }),
   cancel: (id, reason) => request('POST', `/api/invitations/${id}/cancel`, { reason }),
   setMeetingLink: (id, meetingLink) => request('PUT', `/api/invitations/${id}/meeting-link`, { meetingLink }),
+  leaveFeedback: (id, text) => request('POST', `/api/invitations/${id}/feedback`, { text }),
 
   notifications: () => request('GET', '/api/notifications'),
   unreadCount: () => request('GET', '/api/notifications/unread-count'),

@@ -174,6 +174,17 @@ public class InvitationService {
     }
 
     @Transactional
+    public InvitationView leaveFeedback(Long actorId, Long invitationId, String text) {
+        Instant now = Instant.now(clock);
+        Invitation inv = invitation(invitationId);
+        inv.advanceClock(now);
+        events.publishAll(inv);
+        inv.leaveFeedback(actorId, text.trim(), now);
+        events.publishAll(inv);
+        return InvitationView.forViewer(inv, actorId);
+    }
+
+    @Transactional
     public List<InvitationView> listMine(Long userId, String box) {
         refreshTimeBasedStatuses();
         String b = box == null ? "all" : box.toLowerCase(Locale.ROOT);

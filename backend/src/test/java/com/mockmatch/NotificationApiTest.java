@@ -27,6 +27,7 @@ class NotificationApiTest extends ApiTestSupport {
         String murphy = login("murphy");
         String ben = login("ben");
         String slot = tonight(murphy);
+        int murphyBefore = notifications(murphy).size(); // seeded history
         long id = invite(murphy, "ben", "OOD", slot).get("id").asLong();
 
         JsonNode inbox = notifications(ben);
@@ -35,7 +36,7 @@ class NotificationApiTest extends ApiTestSupport {
         assertFalse(inbox.get(0).get("read").asBoolean());
         assertEquals(slot, inbox.get(0).get("sessionStart").asText());
         assertEquals(id, inbox.get(0).get("invitationId").asLong());
-        assertEquals(0, notifications(murphy).size());
+        assertEquals(murphyBefore, notifications(murphy).size());
         assertEquals(1, body(get(ben, "/api/notifications/unread-count")).get("count").asLong());
 
         JsonNode audit = body(get(login("admin"), "/api/admin/audit-log").andExpect(status().isOk()));
@@ -128,6 +129,7 @@ class NotificationApiTest extends ApiTestSupport {
     void failedActionLeavesNoNotification() throws Exception {
         String murphy = login("murphy");
         String ben = login("ben");
+        List<String> murphyBefore = notificationTexts(murphy); // seeded history
         long id = invite(murphy, "ben", "OOD", tonight(murphy)).get("id").asLong();
         tx.executeWithoutResult(s -> {
             Invitation inv = invitationRepo.findById(id).orElseThrow();
@@ -138,7 +140,7 @@ class NotificationApiTest extends ApiTestSupport {
 
         send(ben, "POST", "/api/invitations/" + id + "/decline", null).andExpect(status().isConflict());
 
-        assertEquals(0, notifications(murphy).size());
+        assertEquals(murphyBefore, notificationTexts(murphy));
         assertEquals(List.of("Murphy invited you to practise OOD"), notificationTexts(ben));
     }
 

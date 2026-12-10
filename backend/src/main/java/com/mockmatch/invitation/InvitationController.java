@@ -2,6 +2,7 @@ package com.mockmatch.invitation;
 
 import com.mockmatch.auth.CurrentUser;
 import com.mockmatch.invitation.InvitationDtos.CreateInvitationRequest;
+import com.mockmatch.invitation.InvitationDtos.FeedbackRequest;
 import com.mockmatch.invitation.InvitationDtos.InvitationView;
 import com.mockmatch.invitation.InvitationDtos.MeetingLinkRequest;
 import com.mockmatch.invitation.InvitationDtos.ReasonRequest;
@@ -59,6 +60,13 @@ public class InvitationController {
     public InvitationView cancel(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me, @PathVariable Long id,
                                  @Valid @RequestBody(required = false) ReasonRequest req) {
         return service.cancel(me.id(), id, req == null ? null : req.reason());
+    }
+
+    /** Written feedback for the other participant; only allowed once the session is COMPLETED. */
+    @PostMapping("/{id}/feedback")
+    public InvitationView feedback(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me, @PathVariable Long id,
+                                   @Valid @RequestBody FeedbackRequest req) {
+        return service.leaveFeedback(me.id(), id, req.text());
     }
 
     @PutMapping("/{id}/meeting-link")

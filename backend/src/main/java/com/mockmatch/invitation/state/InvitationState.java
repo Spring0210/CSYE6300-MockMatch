@@ -33,6 +33,10 @@ public interface InvitationState {
         throw new IllegalTransitionException(status(), "update the meeting link of");
     }
 
+    default void leaveFeedback(Invitation inv, Long actorId, String text, Instant now) {
+        throw new IllegalTransitionException(status(), "leave feedback on");
+    }
+
     /** Time-driven transition; returns true when the state changed. */
     default boolean onTimePassed(Invitation inv, Instant now) {
         return false;

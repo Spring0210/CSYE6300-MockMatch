@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="900" height="380">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#000" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="solid" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#000"/></marker>
+</defs>
+<rect width="900" height="380" fill="#fff"/>
+<path d="M320.0,72.2 L420.0,72.2" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#open)"/>
+<text x="370" y="66.25" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">delegates to</text>
+<path d="M585.0,215.0 L585.0,169.0" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#tri)"/>
+<path d="M86.0,215 H792.5" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M86.0,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M223.0,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M360.0,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M497.0,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M634.0,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<path d="M792.5,215 V240" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="5,4"/>
+<text x="880" y="350" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">CompletedState overrides leaveFeedback: participants only, once each</text>
+<text x="880" y="364" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">(403 for anyone else, 409 for a second note).</text>
+<rect x="20" y="30" width="300" height="169" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="170.0" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«context»</text>
+<text x="170.0" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Invitation</text>
+<line x1="20" y1="65" x2="320" y2="65" stroke="#000" stroke-width=".9"/>
+<text x="28" y="79" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- status : InvitationStatus</text>
+<line x1="20" y1="87" x2="320" y2="87" stroke="#000" stroke-width=".9"/>
+<text x="28" y="101" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ accept / decline / cancel(...)</text>
+<text x="28" y="116" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ updateMeetingLink(...)</text>
+<text x="28" y="131" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ leaveFeedback(actorId, text, now)</text>
+<text x="28" y="146" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ advanceClock(now) : boolean</text>
+<text x="28" y="161" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ allowedActions(viewerId) : Set</text>
+<text x="28" y="176" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">~ transitionTo(next, actor, note, now)</text>
+<text x="28" y="191" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- state() : InvitationState</text>
+<rect x="420" y="30" width="330" height="139" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«interface»</text>
+<text x="585.0" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" font-style="italic">InvitationState</text>
+<line x1="420" y1="65" x2="750" y2="65" stroke="#000" stroke-width=".9"/>
+<line x1="420" y1="72" x2="750" y2="72" stroke="#000" stroke-width=".9"/>
+<text x="428" y="86" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ accept / decline / cancel(inv, ...)</text>
+<text x="428" y="101" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ updateMeetingLink(inv, actor, link, now)</text>
+<text x="428" y="116" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ leaveFeedback(inv, actor, text, now)</text>
+<text x="428" y="131" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ onTimePassed(inv, now) : boolean</text>
+<text x="428" y="146" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ allowedActions(inv, viewer) : Set</text>
+<text x="428" y="161" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">(defaults throw IllegalTransition)</text>
+<rect x="20" y="240" width="132" height="22" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="86.0" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">PendingState</text>
+<rect x="157" y="240" width="132" height="22" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="223.0" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">ConfirmedState</text>
+<rect x="294" y="240" width="132" height="22" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="360.0" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">DeclinedState</text>
+<rect x="431" y="240" width="132" height="22" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="497.0" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">CancelledState</text>
+<rect x="568" y="240" width="132" height="22" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="634.0" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">ExpiredState</text>
+<rect x="705" y="240" width="175" height="66" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="792.5" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">CompletedState</text>
+<line x1="705" y1="262" x2="880" y2="262" stroke="#000" stroke-width=".9"/>
+<line x1="705" y1="269" x2="880" y2="269" stroke="#000" stroke-width=".9"/>
+<text x="713" y="283" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ leaveFeedback(...)</text>
+<text x="713" y="298" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ allowedActions(...)</text>
+</svg>

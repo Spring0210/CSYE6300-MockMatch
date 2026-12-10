@@ -1,4 +1,4 @@
-"""Black-and-white UML / ER diagrams for the Milestone 1 report.
+"""Black-and-white UML / ER diagrams for the Milestone 1 and Milestone 2 reports.
 
     python3 docs/diagrams/gen_diagrams.py     -> docs/diagrams/*.svg
 """
@@ -411,8 +411,252 @@ def creational():
     return svg(W, H, P + [b.svg() for b in B.values()])
 
 
+# =========================================================================== Milestone 2 figures
+def observer_pattern():
+    B = {}
+    def box(*a, **k):
+        b = Box(*a, **k); B[b.name] = b; return b
+    svc = box("InvitationService", 20, 30, 230, stereo="client",
+              methods=["+ create / accept / decline(...)", "+ cancel / leaveFeedback(...)"])
+    pub = box("InvitationEventPublisher", 345, 30, 290, stereo="subject",
+              attrs=["- observers : List<InvitationObserver>"],
+              methods=["+ attach(o : InvitationObserver)", "+ detach(o : InvitationObserver)",
+                       "+ publish(e : InvitationEvent)", "+ publishAll(inv : Invitation)"])
+    obs = box("InvitationObserver", 735, 30, 210, stereo="interface", italic=True,
+              methods=["+ onInvitationEvent(e)"])
+    inv = box("Invitation", 20, 215, 285, stereo="event source",
+              attrs=["- pendingEvents : List<PendingEvent>"],
+              methods=["~ recordEvent(type, actor, note, now)", "+ drainEvents() : List<InvitationEvent>"])
+    ev = box("InvitationEvent", 380, 215, 245, stereo="record",
+             attrs=["type : InvitationEventType", "invitationId : Long", "senderId, receiverId : Long",
+                    "actorId : Long (null = system)", "previousStatus", "topic, startTime", "note, occurredAt"])
+    no = box("NotificationObserver", 655, 175, 185, stereo="concrete observer", methods=["+ onInvitationEvent(e)"])
+    au = box("AuditLogObserver", 855, 175, 170, stereo="concrete observer", methods=["+ onInvitationEvent(e)"])
+    n = box("Notification", 655, 300, 185, stereo="entity")
+    a = box("AuditLogEntry", 855, 300, 170, stereo="entity")
+    check(B.values())
+    dx = 362
+    P = [edge([svc.right(.5), (pub.x, svc.right(.5)[1])], "dep", "publishAll(inv)", (297, svc.right(.5)[1] - 6), "middle"),
+         edge([svc.bottom(.5), (svc.bottom(.5)[0], inv.y)], "dep", "changes", (svc.bottom(.5)[0] + 8, (svc.y + svc.h + inv.y) / 2 + 4)),
+         edge([(dx, pub.y + pub.h), (dx, inv.y + 30), (inv.x + inv.w, inv.y + 30)], "dep"),
+         text(dx + 6, (pub.y + pub.h + inv.y) / 2 + 4, "drainEvents()"),
+         edge([(ev.top(.6)[0], pub.y + pub.h), ev.top(.6)], "dep", "passes", (ev.top(.6)[0] + 8, (pub.y + pub.h + ev.y) / 2 + 4)),
+         edge([pub.right(.3), (obs.x, pub.right(.3)[1])], "aggr", "observers *", (685, pub.right(.3)[1] - 6), "middle"),
+         tree(obs, [no, au], "real", bar=150),
+         edge([no.bottom(.5), n.top(.5)], "dep", "«creates»", (no.bottom(.5)[0] + 8, (no.y + no.h + n.y) / 2 + 4)),
+         edge([au.bottom(.5), a.top(.5)], "dep", "«creates»", (au.bottom(.5)[0] + 8, (au.y + au.h + a.y) / 2 + 4)),
+         text(20, 412, "Services call publishAll(inv) after every change; observers run in @Order, inside the same transaction.",
+              size=12, italic=True)]
+    return svg(1040, 430, P + [b.svg() for b in B.values()])
+
+
+def decorator_pattern_m2():
+    B = {}
+    def box(*a, **k):
+        b = Box(*a, **k); B[b.name] = b; return b
+    comp = box("PartnerEligibility", 20, 150, 290, stereo="interface", italic=True,
+               methods=["+ evaluate(ctx : MatchContext) : boolean"])
+    st = box("StudentEligibility", 380, 20, 300, stereo="concrete component", methods=["+ evaluate(ctx) : boolean"])
+    bl = box("BlockedPartnerEligibilityDecorator", 380, 125, 300, stereo="decorator  (new in Milestone 2)",
+             attrs=["- wrapped : PartnerEligibility"], methods=["+ evaluate(ctx) : boolean"])
+    tp = box("TopicEligibilityDecorator", 380, 230, 300, stereo="decorator",
+             attrs=["- wrapped : PartnerEligibility"], methods=["+ evaluate(ctx) : boolean"])
+    av = box("AvailabilityEligibilityDecorator", 380, 335, 300, stereo="decorator",
+             attrs=["- wrapped : PartnerEligibility"], methods=["+ evaluate(ctx) : boolean"])
+    check(B.values())
+    P = [side_bus(comp, [st, bl, tp, av], 345),
+         group("decorators", [bl, tp, av], pad=10, top_pad=22),
+         edge([(370, av.y + av.h - 12), (165, av.y + av.h - 12), comp.bottom(.5)], "assoc", "wraps 1", (172, av.y + av.h - 18))]
+    # runtime nesting built by AppConfig
+    x0, y0 = 715, 40
+    P.append(text(x0 + 85, 26, "AppConfig.partnerEligibility()", "middle", size=11, bold=True))
+    labels = ["Availability", "Topic", "Blocked  (new)", "Student"]
+    for i, lab in enumerate(labels):
+        x, y, w, h = x0 + i * 13, y0 + i * 36, 170 - i * 26, 300 - i * 72
+        dash = ' stroke-dasharray="5,3"' if "new" in lab else ''
+        P.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#fff" stroke="{INK}" stroke-width="1.1"{dash}/>')
+        P.append(text(x + w / 2, y + 22, lab, "middle", size=11, bold=i == 3))
+    P.append(text(x0 + 85, y0 + 326, "The first failing check stops", "middle", size=10.5, italic=True))
+    P.append(text(x0 + 85, y0 + 340, "evaluation and records the reason.", "middle", size=10.5, italic=True))
+    P.append(text(20, 470, "Evaluation order: student → blocked → topic → availability. Each decorator calls the wrapped component first.",
+                  size=12, italic=True))
+    return svg(900, 490, P + [b.svg() for b in B.values()])
+
+
+def strategy_pattern_m2():
+    B = {}
+    def box(*a, **k):
+        b = Box(*a, **k); B[b.name] = b; return b
+    ctx = box("MatchingService", 20, 30, 330, stereo="context",
+              attrs=["- strategies : Map<String, RankingStrategy>"],
+              methods=["+ recommend(userId, topic, key) : Result", "+ strategy(key) : RankingStrategy"])
+    st = box("RankingStrategy", 460, 30, 310, stereo="interface", italic=True,
+             methods=["+ key() : String", "+ label() : String", "+ comparator() : Comparator<Recommendation>"])
+    rec = box("Recommendation", 20, 175, 300, stereo="record",
+              attrs=["partnerId : Long", "earliestSlot : Instant", "commonSlotCount : int",
+                     "timezoneGapMinutes : int   (new)", "reason, bio, experienceLevel"])
+    e = box("EarliestAvailableStrategy", 140, 335, 225, methods=["key = \"earliest\""])
+    m = box("MostCommonSlotsStrategy", 380, 335, 215, methods=["key = \"most-slots\""])
+    t = box("SimilarTimezoneStrategy", 610, 335, 225, stereo="new in Milestone 2", methods=["key = \"timezone\""])
+    check(B.values())
+    P = [edge([ctx.right(.4), (st.x, ctx.right(.4)[1])], "aggr", "1..*", (405, ctx.right(.4)[1] - 6), "middle"),
+         edge([(rec.top(.5)[0], ctx.y + ctx.h), rec.top(.5)], "dep", "sorts", (rec.top(.5)[0] + 8, (ctx.y + ctx.h + rec.y) / 2 + 4)),
+         tree(st, [e, m, t], "real", bar=312)]
+    W, H = 860, max(b.y + b.h for b in B.values()) + 20
+    return svg(W, H, P + [b.svg() for b in B.values()])
+
+
+def state_pattern_m2():
+    B = {}
+    def box(*a, **k):
+        b = Box(*a, **k); B[b.name] = b; return b
+    inv = box("Invitation", 20, 30, 300, stereo="context",
+              attrs=["- status : InvitationStatus"],
+              methods=["+ accept / decline / cancel(...)", "+ updateMeetingLink(...)",
+                       "+ leaveFeedback(actorId, text, now)", "+ advanceClock(now) : boolean",
+                       "+ allowedActions(viewerId) : Set", "~ transitionTo(next, actor, note, now)",
+                       "- state() : InvitationState"])
+    st = box("InvitationState", 420, 30, 330, stereo="interface", italic=True,
+             methods=["+ accept / decline / cancel(inv, ...)", "+ updateMeetingLink(inv, actor, link, now)",
+                      "+ leaveFeedback(inv, actor, text, now)", "+ onTimePassed(inv, now) : boolean",
+                      "+ allowedActions(inv, viewer) : Set", "(defaults throw IllegalTransition)"])
+    names = ["PendingState", "ConfirmedState", "DeclinedState", "CancelledState", "ExpiredState"]
+    sub = [box(nm, 20 + i * 137, 240, 132) for i, nm in enumerate(names)]
+    done = box("CompletedState", 705, 240, 175, methods=["+ leaveFeedback(...)", "+ allowedActions(...)"])
+    check(B.values())
+    P = [edge([inv.right(.25), (st.x, inv.right(.25)[1])], "dep", "delegates to", (370, inv.right(.25)[1] - 6), "middle"),
+         tree(st, sub + [done], "real", bar=215),
+         text(880, 350, "CompletedState overrides leaveFeedback: participants only, once each", "end", size=11, italic=True),
+         text(880, 364, "(403 for anyone else, 409 for a second note).", "end", size=11, italic=True)]
+    W = 900
+    return svg(W, 380, P + [b.svg() for b in B.values()])
+
+
+def statechart_m2():
+    W, H = 920, 300
+    P = []
+    nodes = {"PENDING": (110, 60, 150), "CONFIRMED": (420, 60, 150), "COMPLETED": (720, 60, 150),
+             "DECLINED": (40, 210, 150), "CANCELLED": (420, 210, 150), "EXPIRED": (230, 210, 150)}
+    h = 42
+    for name, (x, y, w) in nodes.items():
+        P.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="20" fill="#fff" stroke="{INK}" stroke-width="1.4"/>')
+        P.append(text(x + w / 2, y + 26, name, "middle", 13, bold=True))
+
+    def arrow(pts, label=None, at=None, anchor="middle"):
+        d = "M" + " L".join(f"{a},{b}" for a, b in pts)
+        P.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="1.3" marker-end="url(#solid)"/>')
+        if label:
+            P.append(text(at[0], at[1], label, anchor, 11, MONO))
+
+    P.append(f'<circle cx="40" cy="81" r="9" fill="{INK}"/>')
+    arrow([(49, 81), (110, 81)], "create", (80, 72))
+    arrow([(260, 81), (420, 81)], "accept [receiver]", (340, 72))
+    arrow([(570, 81), (720, 81)], "[end time passed]", (645, 72))
+    arrow([(150, 102), (150, 150), (115, 150), (115, 210)], "decline [receiver]", (122, 190), "start")
+    arrow([(205, 102), (205, 160), (305, 160), (305, 210)], "[start time passed]", (312, 190), "start")
+    arrow([(240, 102), (240, 130), (470, 130), (470, 210)], "withdraw [sender] / slot taken / block", (250, 125), "start")
+    arrow([(520, 102), (520, 210)], "cancel [participant, before start]", (528, 160), "start")
+    P.append(text(495, 22, "updateMeetingLink [participant]", "middle", 11, MONO))
+    P.append(f'<path d="M470,60 C470,30 520,30 520,60" fill="none" stroke="{INK}" stroke-width="1.3" marker-end="url(#solid)"/>')
+    P.append(text(800, 22, "leaveFeedback [participant, once]", "middle", 11, MONO))
+    P.append(f'<path d="M770,60 C770,30 820,30 820,60" fill="none" stroke="{INK}" stroke-width="1.3" marker-end="url(#solid)"/>')
+    P.append(text(20, 285, "DECLINED, EXPIRED and CANCELLED are terminal. COMPLETED allows only leaveFeedback, once per participant.",
+                  size=11, italic=True))
+    return svg(W, H, P)
+
+
+def domain_m2():
+    B = {}
+    def box(*a, **k):
+        b = Box(*a, **k); B[b.name] = b; return b
+    inv = box("Invitation", 20, 20, 285, stereo="entity",
+              attrs=["- id : Long", "- sender, receiver : User", "- status : InvitationStatus",
+                     "- … Milestone 1 fields", "- feedback : List<SessionFeedback>"],
+              methods=["+ leaveFeedback(actor, text, now)", "+ drainEvents() : List<InvitationEvent>"])
+    fb = box("SessionFeedback", 20, 240, 285, stereo="entity",
+             attrs=["- id : Long", "- invitation : Invitation", "- author : User", "- recipient : User",
+                    "- text : String  (≤ 1000)", "- createdAt : Instant"])
+    user = box("User", 370, 20, 255, stereo="entity",
+               attrs=["- id : Long", "- displayName : String", "- … Milestone 1 fields", "- bio : String",
+                      "- experienceLevel : ExperienceLevel", "- targetRoles : String"],
+               methods=["+ updateAbout(bio, level, roles)"])
+    lvl = box("ExperienceLevel", 390, 220, 160, stereo="enum", attrs=["BEGINNER", "INTERMEDIATE", "ADVANCED"], compact=False)
+    evt = box("InvitationEventType", 390, 330, 240, stereo="enum",
+              attrs=["CREATED, ACCEPTED, DECLINED,", "CANCELLED, EXPIRED, COMPLETED,", "MEETING_LINK_CHANGED,",
+                     "FEEDBACK_LEFT"], compact=False)
+    for b in (lvl, evt):
+        b.mh = 0; b.h = b.head + b.ah
+    nt = box("Notification", 680, 20, 215, stereo="entity",
+             attrs=["- id : Long", "- recipient : User", "- type : InvitationEventType", "- invitationId : Long",
+                    "- text : String", "- readAt : Instant", "- createdAt : Instant"])
+    ub = box("UserBlock", 680, 215, 215, stereo="entity",
+             attrs=["- id : Long", "- blocker : User", "- blocked : User", "- createdAt : Instant"])
+    al = box("AuditLogEntry", 680, 355, 215, stereo="entity",
+             attrs=["- id : Long", "- type : InvitationEventType", "- invitationId : Long", "- actorId : Long",
+                    "- summary : String", "- occurredAt : Instant"])
+    check(B.values())
+    P = []
+    y1, y2 = inv.y + 52, inv.y + 82
+    for y, lab in ((y1, "sender"), (y2, "receiver")):
+        P.append(edge([(inv.x + inv.w, y), (user.x, y)], "assoc"))
+        P.append(text((inv.x + inv.w + user.x) / 2, y - 5, lab, "middle", size=10.5))
+        P.append(text(inv.x + inv.w + 4, y + 13, "*", size=10.5))
+        P.append(text(user.x - 4, y + 13, "1", "end", size=10.5))
+    P.append(edge([(160, inv.y + inv.h + 15), (160, fb.y)], "comp"))
+    P.append(text(166, inv.y + inv.h + 16, "1", size=10.5))
+    P.append(text(166, fb.y - 6, "0..2", size=10.5))
+    fy = fb.y + 30
+    P.append(edge([(fb.x + fb.w, fy), (340, fy), (340, user.y + user.h - 20), (user.x, user.y + user.h - 20)], "assoc"))
+    P.append(text(310, fy + 15, "author,", size=10.5))
+    P.append(text(310, fy + 29, "recipient", size=10.5))
+    P.append(edge([(nt.x, nt.y + 50), (user.x + user.w, nt.y + 50)], "assoc"))
+    P.append(text((nt.x + user.x + user.w) / 2, nt.y + 64, "recipient", "middle", size=10.5))
+    by = ub.y + 50
+    P.append(edge([(ub.x, by), (652, by), (652, user.y + user.h - 40), (user.x + user.w, user.y + user.h - 40)], "assoc"))
+    P.append(text(646, by - 6, "blocker, blocked", "end", size=10.5))
+    P.append(text(20, 520, "Only classes and fields added in Milestone 2 are shown; Figure 1 shows the rest of the model.",
+                  size=12, italic=True))
+    return svg(910, 540, P + [b.svg() for b in B.values()])
+
+
+def er_m2():
+    users = Table("users", 300, 20, 270, [("PK", "id", "BIGINT"), ("", "… Milestone 1 columns", ""),
+                                          ("", "bio", "VARCHAR(500)"), ("", "experience_level", "VARCHAR(20)"),
+                                          ("", "target_roles", "VARCHAR(120)")])
+    inv = Table("invitations", 20, 20, 240, [("PK", "id", "BIGINT"), ("", "… Milestone 1 columns", "")])
+    fb = Table("session_feedback", 20, 140, 240, [("PK", "id", "BIGINT"), ("FK", "invitation_id", "BIGINT"),
+                                                  ("FK", "author_id", "BIGINT"), ("FK", "recipient_id", "BIGINT"),
+                                                  ("", "text", "VARCHAR(1000)"), ("", "created_at", "DATETIME")])
+    nt = Table("notifications", 620, 20, 260, [("PK", "id", "BIGINT"), ("FK", "recipient_id", "BIGINT"),
+                                               ("", "type", "VARCHAR(30)"), ("", "invitation_id", "BIGINT"),
+                                               ("", "topic", "VARCHAR(20)"), ("", "session_start", "DATETIME"),
+                                               ("", "text", "VARCHAR(300)"), ("", "read_at", "DATETIME"),
+                                               ("", "created_at", "DATETIME")])
+    ub = Table("user_blocks", 620, 225, 260, [("PK", "id", "BIGINT"), ("FK", "blocker_id", "BIGINT"),
+                                              ("FK", "blocked_id", "BIGINT"), ("", "created_at", "DATETIME")])
+    al = Table("audit_log", 300, 190, 270, [("PK", "id", "BIGINT"), ("", "type", "VARCHAR(30)"),
+                                            ("", "invitation_id", "BIGINT"), ("", "actor_id", "BIGINT"),
+                                            ("", "summary", "VARCHAR(300)"), ("", "occurred_at", "DATETIME")])
+    P = []
+    P.append(crow([(140, inv.y + inv.h), (140, fb.y)], one_at=(146, inv.y + inv.h + 14), many_at=(146, fb.y - 5)))
+    ay = fb.row(2)
+    P.append(crow([(fb.x + fb.w, ay), (280, ay), (280, users.row(3)), (users.x, users.row(3))],
+                  one_at=(286, users.row(3) - 4), many_at=(264, ay - 4)))
+    P.append(crow([(nt.x, nt.row(1)), (users.x + users.w, nt.row(1))], one_at=(576, nt.row(1) - 4), many_at=(606, nt.row(1) - 4)))
+    P.append(crow([(ub.x, ub.row(1)), (595, ub.row(1)), (595, users.row(4)), (users.x + users.w, users.row(4))],
+                  one_at=(576, users.row(4) - 4), many_at=(602, ub.row(1) - 4)))
+    notes = [text(20, 344, "session_feedback.author_id and recipient_id and user_blocks.blocker_id and blocked_id all reference users.", size=11, italic=True),
+             text(20, 360, "Unique (invitation_id, author_id) in session_feedback and (blocker_id, blocked_id) in user_blocks.", size=11, italic=True),
+             text(20, 376, "audit_log keeps plain ids (no foreign keys). New users columns are nullable, so Milestone 1 data upgrades in place.", size=11, italic=True)]
+    return svg(900, 392, P + notes + [t.svg() for t in (users, inv, fb, nt, ub, al)])
+
+
 FIGURES = {"domain_class": domain, "er_diagram": er, "state_machine": statechart, "pattern_state": state_pattern,
-           "pattern_strategy": strategy_pattern, "pattern_decorator": decorator_pattern, "pattern_creational": creational}
+           "pattern_strategy": strategy_pattern, "pattern_decorator": decorator_pattern, "pattern_creational": creational,
+           # Milestone 2
+           "pattern_observer": observer_pattern, "pattern_decorator_m2": decorator_pattern_m2,
+           "pattern_strategy_m2": strategy_pattern_m2, "pattern_state_m2": state_pattern_m2,
+           "state_machine_m2": statechart_m2, "domain_class_m2": domain_m2, "er_diagram_m2": er_m2}
 
 if __name__ == "__main__":
     for name, fn in FIGURES.items():

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#000" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="solid" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#000"/></marker>
+</defs>
+<rect width="920" height="300" fill="#fff"/>
+<rect x="110" y="60" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="185.0" y="86" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">PENDING</text>
+<rect x="420" y="60" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="495.0" y="86" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">CONFIRMED</text>
+<rect x="720" y="60" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="795.0" y="86" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">COMPLETED</text>
+<rect x="40" y="210" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="115.0" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">DECLINED</text>
+<rect x="420" y="210" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="495.0" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">CANCELLED</text>
+<rect x="230" y="210" width="150" height="42" rx="20" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<text x="305.0" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">EXPIRED</text>
+<circle cx="40" cy="81" r="9" fill="#000"/>
+<path d="M49,81 L110,81" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="80" y="72" text-anchor="middle" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">create</text>
+<path d="M260,81 L420,81" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="340" y="72" text-anchor="middle" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">accept [receiver]</text>
+<path d="M570,81 L720,81" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="645" y="72" text-anchor="middle" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">[end time passed]</text>
+<path d="M150,102 L150,150 L115,150 L115,210" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="122" y="190" text-anchor="start" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">decline [receiver]</text>
+<path d="M205,102 L205,160 L305,160 L305,210" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="312" y="190" text-anchor="start" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">[start time passed]</text>
+<path d="M240,102 L240,130 L470,130 L470,210" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="250" y="125" text-anchor="start" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">withdraw [sender] / slot taken / block</text>
+<path d="M520,102 L520,210" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="528" y="160" text-anchor="start" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">cancel [participant, before start]</text>
+<text x="495" y="22" text-anchor="middle" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">updateMeetingLink [participant]</text>
+<path d="M470,60 C470,30 520,30 520,60" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="800" y="22" text-anchor="middle" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">leaveFeedback [participant, once]</text>
+<path d="M770,60 C770,30 820,30 820,60" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#solid)"/>
+<text x="20" y="285" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">DECLINED, EXPIRED and CANCELLED are terminal. COMPLETED allows only leaveFeedback, once per participant.</text>
+</svg>

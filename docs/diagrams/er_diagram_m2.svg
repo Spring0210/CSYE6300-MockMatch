@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" width="900" height="392">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#000" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="solid" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#000"/></marker>
+</defs>
+<rect width="900" height="392" fill="#fff"/>
+<path d="M140.0,82.0 L140.0,140.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="146" y="96" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">1</text>
+<text x="146" y="135" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">N</text>
+<path d="M260.0,207.0 L280.0,207.0 L280.0,103.0 L300.0,103.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="286" y="99" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">1</text>
+<text x="264" y="203" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">N</text>
+<path d="M620.0,71.0 L570.0,71.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="576" y="67" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">1</text>
+<text x="606" y="67" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">N</text>
+<path d="M620.0,276.0 L595.0,276.0 L595.0,119.0 L570.0,119.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="576" y="115" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">1</text>
+<text x="602" y="272" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">N</text>
+<text x="20" y="344" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">session_feedback.author_id and recipient_id and user_blocks.blocker_id and blocked_id all reference users.</text>
+<text x="20" y="360" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">Unique (invitation_id, author_id) in session_feedback and (blocker_id, blocked_id) in user_blocks.</text>
+<text x="20" y="376" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="11" font-style="italic">audit_log keeps plain ids (no foreign keys). New users columns are nullable, so Milestone 1 data upgrades in place.</text>
+<rect x="300" y="20" width="270" height="110" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="435.0" y="36" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">users</text>
+<line x1="300" y1="44" x2="570" y2="44" stroke="#000"/>
+<text x="308" y="59" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="338" y="59" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="562" y="59" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="308" y="75" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="75" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">… Milestone 1 columns</text>
+<text x="562" y="75" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5"></text>
+<text x="308" y="91" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="91" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">bio</text>
+<text x="562" y="91" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(500)</text>
+<text x="308" y="107" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="107" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">experience_level</text>
+<text x="562" y="107" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(20)</text>
+<text x="308" y="123" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="123" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">target_roles</text>
+<text x="562" y="123" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(120)</text>
+<rect x="20" y="20" width="240" height="62" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="140.0" y="36" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">invitations</text>
+<line x1="20" y1="44" x2="260" y2="44" stroke="#000"/>
+<text x="28" y="59" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="58" y="59" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="252" y="59" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="28" y="75" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="58" y="75" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">… Milestone 1 columns</text>
+<text x="252" y="75" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5"></text>
+<rect x="20" y="140" width="240" height="126" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="140.0" y="156" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">session_feedback</text>
+<line x1="20" y1="164" x2="260" y2="164" stroke="#000"/>
+<text x="28" y="179" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="58" y="179" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="252" y="179" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="28" y="195" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="58" y="195" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">invitation_id</text>
+<text x="252" y="195" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="28" y="211" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="58" y="211" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">author_id</text>
+<text x="252" y="211" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="28" y="227" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="58" y="227" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">recipient_id</text>
+<text x="252" y="227" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="28" y="243" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="58" y="243" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">text</text>
+<text x="252" y="243" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(1000)</text>
+<text x="28" y="259" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="58" y="259" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">created_at</text>
+<text x="252" y="259" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+<rect x="620" y="20" width="260" height="174" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="750.0" y="36" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">notifications</text>
+<line x1="620" y1="44" x2="880" y2="44" stroke="#000"/>
+<text x="628" y="59" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="658" y="59" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="872" y="59" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="75" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="658" y="75" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">recipient_id</text>
+<text x="872" y="75" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="91" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="91" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">type</text>
+<text x="872" y="91" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(30)</text>
+<text x="628" y="107" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="107" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">invitation_id</text>
+<text x="872" y="107" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="123" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="123" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">topic</text>
+<text x="872" y="123" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(20)</text>
+<text x="628" y="139" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="139" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">session_start</text>
+<text x="872" y="139" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+<text x="628" y="155" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="155" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">text</text>
+<text x="872" y="155" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(300)</text>
+<text x="628" y="171" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="171" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">read_at</text>
+<text x="872" y="171" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+<text x="628" y="187" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="187" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">created_at</text>
+<text x="872" y="187" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+<rect x="620" y="225" width="260" height="94" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="750.0" y="241" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">user_blocks</text>
+<line x1="620" y1="249" x2="880" y2="249" stroke="#000"/>
+<text x="628" y="264" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="658" y="264" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="872" y="264" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="280" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="658" y="280" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">blocker_id</text>
+<text x="872" y="280" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="296" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">FK</text>
+<text x="658" y="296" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">blocked_id</text>
+<text x="872" y="296" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="628" y="312" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="658" y="312" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">created_at</text>
+<text x="872" y="312" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+<rect x="300" y="190" width="270" height="126" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="435.0" y="206" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">audit_log</text>
+<line x1="300" y1="214" x2="570" y2="214" stroke="#000"/>
+<text x="308" y="229" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700">PK</text>
+<text x="338" y="229" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11" text-decoration="underline">id</text>
+<text x="562" y="229" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="308" y="245" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="245" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">type</text>
+<text x="562" y="245" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(30)</text>
+<text x="308" y="261" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="261" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">invitation_id</text>
+<text x="562" y="261" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="308" y="277" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="277" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">actor_id</text>
+<text x="562" y="277" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">BIGINT</text>
+<text x="308" y="293" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="293" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">summary</text>
+<text x="562" y="293" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">VARCHAR(300)</text>
+<text x="308" y="309" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700"></text>
+<text x="338" y="309" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">occurred_at</text>
+<text x="562" y="309" text-anchor="end" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="10.5">DATETIME</text>
+</svg>

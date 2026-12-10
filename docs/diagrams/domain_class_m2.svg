@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 540" width="910" height="540">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.2"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#fff" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="fdiamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+  <path d="M1,5 L8,1 L15,5 L8,9 z" fill="#000" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="nest" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+  <circle cx="6" cy="6" r="5" fill="#fff" stroke="#000" stroke-width="1.1"/><path d="M6,2 V10 M2,6 H10" stroke="#000" stroke-width="1.1"/></marker>
+<marker id="solid" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M1,1 L11,6 L1,11 z" fill="#000"/></marker>
+</defs>
+<rect width="910" height="540" fill="#fff"/>
+<path d="M305.0,72.0 L370.0,72.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="337.5" y="67" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5">sender</text>
+<text x="309" y="85" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">*</text>
+<text x="366" y="85" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="10.5">1</text>
+<path d="M305.0,102.0 L370.0,102.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="337.5" y="97" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5">receiver</text>
+<text x="309" y="115" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">*</text>
+<text x="366" y="115" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="10.5">1</text>
+<path d="M160.0,189.0 L160.0,240.0" fill="none" stroke="#000" stroke-width="1.1" marker-start="url(#fdiamond)" marker-end="url(#open)"/>
+<text x="166" y="190" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">1</text>
+<text x="166" y="234" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">0..2</text>
+<path d="M305.0,270.0 L340.0,270.0 L340.0,154.0 L370.0,154.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="310" y="285" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">author,</text>
+<text x="310" y="299" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="10.5">recipient</text>
+<path d="M680.0,70.0 L625.0,70.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="652.5" y="84" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5">recipient</text>
+<path d="M680.0,265.0 L652.0,265.0 L652.0,134.0 L625.0,134.0" fill="none" stroke="#000" stroke-width="1.1" marker-end="url(#open)"/>
+<text x="646" y="259" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="10.5">blocker, blocked</text>
+<text x="20" y="520" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="12" font-style="italic">Only classes and fields added in Milestone 2 are shown; Figure 1 shows the rest of the model.</text>
+<rect x="20" y="20" width="285" height="154" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="162.5" y="35" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="162.5" y="49" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Invitation</text>
+<line x1="20" y1="55" x2="305" y2="55" stroke="#000" stroke-width=".9"/>
+<text x="28" y="69" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="28" y="84" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- sender, receiver : User</text>
+<text x="28" y="99" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- status : InvitationStatus</text>
+<text x="28" y="114" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- … Milestone 1 fields</text>
+<text x="28" y="129" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- feedback : List&lt;SessionFeedback&gt;</text>
+<line x1="20" y1="137" x2="305" y2="137" stroke="#000" stroke-width=".9"/>
+<text x="28" y="151" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ leaveFeedback(actor, text, now)</text>
+<text x="28" y="166" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ drainEvents() : List&lt;InvitationEvent&gt;</text>
+<rect x="20" y="240" width="285" height="132" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="162.5" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="162.5" y="269" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">SessionFeedback</text>
+<line x1="20" y1="275" x2="305" y2="275" stroke="#000" stroke-width=".9"/>
+<text x="28" y="289" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="28" y="304" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- invitation : Invitation</text>
+<text x="28" y="319" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- author : User</text>
+<text x="28" y="334" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- recipient : User</text>
+<text x="28" y="349" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- text : String  (≤ 1000)</text>
+<text x="28" y="364" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- createdAt : Instant</text>
+<rect x="370" y="20" width="255" height="154" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="497.5" y="35" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="497.5" y="49" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">User</text>
+<line x1="370" y1="55" x2="625" y2="55" stroke="#000" stroke-width=".9"/>
+<text x="378" y="69" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="378" y="84" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- displayName : String</text>
+<text x="378" y="99" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- … Milestone 1 fields</text>
+<text x="378" y="114" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- bio : String</text>
+<text x="378" y="129" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- experienceLevel : ExperienceLevel</text>
+<text x="378" y="144" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- targetRoles : String</text>
+<line x1="370" y1="152" x2="625" y2="152" stroke="#000" stroke-width=".9"/>
+<text x="378" y="166" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">+ updateAbout(bio, level, roles)</text>
+<rect x="390" y="220" width="160" height="87" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="470.0" y="235" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«enum»</text>
+<text x="470.0" y="249" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">ExperienceLevel</text>
+<line x1="390" y1="255" x2="550" y2="255" stroke="#000" stroke-width=".9"/>
+<text x="398" y="269" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">BEGINNER</text>
+<text x="398" y="284" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">INTERMEDIATE</text>
+<text x="398" y="299" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">ADVANCED</text>
+<rect x="390" y="330" width="240" height="102" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="510.0" y="345" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«enum»</text>
+<text x="510.0" y="359" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">InvitationEventType</text>
+<line x1="390" y1="365" x2="630" y2="365" stroke="#000" stroke-width=".9"/>
+<text x="398" y="379" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">CREATED, ACCEPTED, DECLINED,</text>
+<text x="398" y="394" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">CANCELLED, EXPIRED, COMPLETED,</text>
+<text x="398" y="409" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">MEETING_LINK_CHANGED,</text>
+<text x="398" y="424" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">FEEDBACK_LEFT</text>
+<rect x="680" y="20" width="215" height="147" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="787.5" y="35" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="787.5" y="49" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Notification</text>
+<line x1="680" y1="55" x2="895" y2="55" stroke="#000" stroke-width=".9"/>
+<text x="688" y="69" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="688" y="84" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- recipient : User</text>
+<text x="688" y="99" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- type : InvitationEventType</text>
+<text x="688" y="114" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- invitationId : Long</text>
+<text x="688" y="129" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- text : String</text>
+<text x="688" y="144" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- readAt : Instant</text>
+<text x="688" y="159" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- createdAt : Instant</text>
+<rect x="680" y="215" width="215" height="102" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="787.5" y="230" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="787.5" y="244" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">UserBlock</text>
+<line x1="680" y1="250" x2="895" y2="250" stroke="#000" stroke-width=".9"/>
+<text x="688" y="264" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="688" y="279" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- blocker : User</text>
+<text x="688" y="294" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- blocked : User</text>
+<text x="688" y="309" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- createdAt : Instant</text>
+<rect x="680" y="355" width="215" height="132" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="787.5" y="370" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11">«entity»</text>
+<text x="787.5" y="384" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">AuditLogEntry</text>
+<line x1="680" y1="390" x2="895" y2="390" stroke="#000" stroke-width=".9"/>
+<text x="688" y="404" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- id : Long</text>
+<text x="688" y="419" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- type : InvitationEventType</text>
+<text x="688" y="434" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- invitationId : Long</text>
+<text x="688" y="449" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- actorId : Long</text>
+<text x="688" y="464" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- summary : String</text>
+<text x="688" y="479" font-family="Menlo, Consolas, 'Courier New', monospace" font-size="11">- occurredAt : Instant</text>
+</svg>

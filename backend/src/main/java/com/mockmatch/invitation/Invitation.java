@@ -2,6 +2,8 @@ package com.mockmatch.invitation;
 
 import com.mockmatch.invitation.state.InvitationState;
 import com.mockmatch.invitation.state.InvitationStates;
+import com.mockmatch.notification.InvitationEvent;
+import com.mockmatch.notification.InvitationEventType;
 import com.mockmatch.user.Topic;
 import com.mockmatch.user.User;
 import jakarta.persistence.Column;
@@ -16,10 +18,13 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -31,6 +36,10 @@ import java.util.Set;
  * matches the current {@link InvitationStatus}; the states decide what is legal and what comes next.</p>
  *
  * <p><b>Builder pattern.</b> New invitations can only be created through {@link #builder()}.</p>
+ *
+ * <p><b>Observer pattern (event source).</b> Every change is recorded as a pending event; services
+ * hand the invitation to {@code InvitationEventPublisher.publishAll} after each operation, so no
+ * code path that changes an invitation can forget to tell the observers.</p>
  */
 @Entity
 @Table(name = "invitations", indexes = {
@@ -87,6 +96,14 @@ public class Invitation {
     @Version
     private Long version;
 
+    /** Changes recorded since the last {@link #drainEvents()}; turned into events once the id is known. */
+    @Transient
+    private List<PendingEvent> pendingEvents = new ArrayList<>();
+
+    private record PendingEvent(InvitationEventType type, Long actorId, InvitationStatus previousStatus,
+                                String note, Instant occurredAt) {
+    }
+
     protected Invitation() {
     }
 
@@ -124,15 +141,57 @@ public class Invitation {
 
     // ------------------------------------------------------------------ used by state objects only
 
-    public void transitionTo(InvitationStatus next, String note, Instant now) {
+    /** @param actorId who caused the change, or null for the system */
+    public void transitionTo(InvitationStatus next, Long actorId, String note, Instant now) {
+        InvitationStatus previous = this.status;
         this.status = next;
         this.statusNote = note;
         this.updatedAt = now;
+        recordEvent(eventFor(next), actorId, previous, note, now);
     }
 
-    public void setMeetingLinkInternal(String link, Instant now) {
+    public void setMeetingLinkInternal(String link, Long actorId, Instant now) {
         this.meetingLink = link;
         this.updatedAt = now;
+        recordEvent(InvitationEventType.MEETING_LINK_CHANGED, actorId, status, null, now);
+    }
+
+    /** Records a change that does not move the status (for example written feedback). */
+    public void recordEvent(InvitationEventType type, Long actorId, String note, Instant now) {
+        recordEvent(type, actorId, status, note, now);
+    }
+
+    private void recordEvent(InvitationEventType type, Long actorId, InvitationStatus previous,
+                             String note, Instant now) {
+        if (pendingEvents == null) {
+            pendingEvents = new ArrayList<>(); // entities loaded by JPA skip field initialisers
+        }
+        pendingEvents.add(new PendingEvent(type, actorId, previous, note, now));
+    }
+
+    private static InvitationEventType eventFor(InvitationStatus status) {
+        return switch (status) {
+            case CONFIRMED -> InvitationEventType.ACCEPTED;
+            case DECLINED -> InvitationEventType.DECLINED;
+            case CANCELLED -> InvitationEventType.CANCELLED;
+            case EXPIRED -> InvitationEventType.EXPIRED;
+            case COMPLETED -> InvitationEventType.COMPLETED;
+            case PENDING -> throw new IllegalStateException("No transition leads back to PENDING");
+        };
+    }
+
+    /** Returns the events recorded since the last call and forgets them. */
+    public List<InvitationEvent> drainEvents() {
+        if (pendingEvents == null || pendingEvents.isEmpty()) {
+            return List.of();
+        }
+        List<InvitationEvent> events = pendingEvents.stream()
+                .map(p -> new InvitationEvent(p.type(), id, sender.getId(), sender.getDisplayName(),
+                        receiver.getId(), receiver.getDisplayName(), p.actorId(), p.previousStatus(), topic,
+                        startTime, p.note(), p.occurredAt()))
+                .toList();
+        pendingEvents.clear();
+        return events;
     }
 
     // ------------------------------------------------------------------ queries
@@ -275,6 +334,7 @@ public class Invitation {
             inv.status = InvitationStatus.PENDING;
             inv.createdAt = createdAt;
             inv.updatedAt = createdAt;
+            inv.recordEvent(InvitationEventType.CREATED, sender.getId(), null, inv.message, createdAt);
             return inv;
         }
     }

@@ -20,7 +20,7 @@ public final class ConfirmedState implements InvitationState {
     @Override
     public void updateMeetingLink(Invitation inv, Long actorId, String link, Instant now) {
         requireParticipant(inv, actorId);
-        inv.setMeetingLinkInternal(link, now);
+        inv.setMeetingLinkInternal(link, actorId, now);
     }
 
     @Override
@@ -33,13 +33,13 @@ public final class ConfirmedState implements InvitationState {
         }
         String who = actorId == null ? "system" : inv.isSender(actorId)
                 ? inv.getSender().getDisplayName() : inv.getReceiver().getDisplayName();
-        inv.transitionTo(InvitationStatus.CANCELLED, "Cancelled by " + who + PendingState.suffix(reason), now);
+        inv.transitionTo(InvitationStatus.CANCELLED, actorId, "Cancelled by " + who + PendingState.suffix(reason), now);
     }
 
     @Override
     public boolean onTimePassed(Invitation inv, Instant now) {
         if (!now.isBefore(inv.getEndTime())) {
-            inv.transitionTo(InvitationStatus.COMPLETED, null, now);
+            inv.transitionTo(InvitationStatus.COMPLETED, null, null, now);
             return true;
         }
         return false;

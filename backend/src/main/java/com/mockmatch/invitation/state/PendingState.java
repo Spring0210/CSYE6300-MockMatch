@@ -23,13 +23,13 @@ public final class PendingState implements InvitationState {
         if (!now.isBefore(inv.getStartTime())) {
             throw ApiException.conflict("This invitation has expired");
         }
-        inv.transitionTo(InvitationStatus.CONFIRMED, null, now);
+        inv.transitionTo(InvitationStatus.CONFIRMED, actorId, null, now);
     }
 
     @Override
     public void decline(Invitation inv, Long actorId, String reason, Instant now) {
         requireReceiver(inv, actorId);
-        inv.transitionTo(InvitationStatus.DECLINED, blankToNull(reason), now);
+        inv.transitionTo(InvitationStatus.DECLINED, actorId, blankToNull(reason), now);
     }
 
     @Override
@@ -38,13 +38,13 @@ public final class PendingState implements InvitationState {
             throw ApiException.forbidden("Only the sender can withdraw a pending invitation");
         }
         String note = actorId == null ? reason : "Withdrawn by sender" + suffix(reason);
-        inv.transitionTo(InvitationStatus.CANCELLED, note, now);
+        inv.transitionTo(InvitationStatus.CANCELLED, actorId, note, now);
     }
 
     @Override
     public boolean onTimePassed(Invitation inv, Instant now) {
         if (!now.isBefore(inv.getStartTime())) {
-            inv.transitionTo(InvitationStatus.EXPIRED, "No response before the start time", now);
+            inv.transitionTo(InvitationStatus.EXPIRED, null, "No response before the start time", now);
             return true;
         }
         return false;

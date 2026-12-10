@@ -150,7 +150,7 @@ either student, select *Behavioral Questions (BQ)* and invite the other student 
 * **Blocking**: blocked pairs are never recommended to each other and cannot invite each other,
   in either direction. Blocking cancels pending invitations between them.
 * **Similar time zone** ranking, and partner cards show how many hours apart a partner is.
-* **Redesigned interface**: new design system (light and dark), sign-in page with product overview,
+* **Redesigned interface**: dark graphite-and-blue design system, sign-in page with product overview,
   avatars, empty states, loading skeletons and phone-friendly layouts.
 
 ### Milestone 1

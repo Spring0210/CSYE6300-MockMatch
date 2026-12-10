@@ -5,6 +5,7 @@ import com.mockmatch.invitation.InvitationDtos.CreateInvitationRequest;
 import com.mockmatch.invitation.InvitationDtos.InvitationView;
 import com.mockmatch.matching.MatchingService;
 import com.mockmatch.matching.eligibility.MatchContext;
+import com.mockmatch.notification.InvitationEventPublisher;
 import com.mockmatch.profile.AvailabilityRepository;
 import com.mockmatch.user.User;
 import com.mockmatch.user.UserRepository;
@@ -31,15 +32,18 @@ public class InvitationService {
     private final AvailabilityRepository slots;
     private final MatchingService matching;
     private final MeetingLinkValidator linkValidator;
+    private final InvitationEventPublisher events;
     private final Clock clock;
 
     public InvitationService(InvitationRepository invitations, UserRepository users, AvailabilityRepository slots,
-                             MatchingService matching, MeetingLinkValidator linkValidator, Clock clock) {
+                             MatchingService matching, MeetingLinkValidator linkValidator,
+                             InvitationEventPublisher events, Clock clock) {
         this.invitations = invitations;
         this.users = users;
         this.slots = slots;
         this.matching = matching;
         this.linkValidator = linkValidator;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -76,7 +80,9 @@ public class InvitationService {
         } catch (IllegalArgumentException | NullPointerException e) {
             throw ApiException.badRequest(e.getMessage());
         }
-        return InvitationView.forViewer(invitations.save(invitation), senderId);
+        Invitation saved = invitations.save(invitation);
+        events.publishAll(saved);
+        return InvitationView.forViewer(saved, senderId);
     }
 
     /** A time-based expiry or a lost slot is a persisted outcome even though accept returns HTTP 409. */
@@ -101,6 +107,7 @@ public class InvitationService {
             throw ApiException.conflict(Invitation.AVAILABILITY_REMOVED + ". This invitation was cancelled.");
         }
         if (inv.advanceClock(now)) {
+            events.publishAll(inv);
             throw new ClosedInvitationException("This invitation expired before it was accepted");
         }
         List<Long> people = List.of(inv.getSender().getId(), inv.getReceiver().getId());
@@ -119,15 +126,18 @@ public class InvitationService {
                 && (!slots.existsByUserIdAndStartTime(participants.getSenderId(), inv.getStartTime())
                  || !slots.existsByUserIdAndStartTime(participants.getReceiverId(), inv.getStartTime()))) {
             inv.cancel(null, Invitation.AVAILABILITY_REMOVED, now);
+            events.publishAll(inv);
             throw new ClosedInvitationException(Invitation.AVAILABILITY_REMOVED + ". This invitation was cancelled.");
         }
         inv.accept(actorId, now);
+        events.publishAll(inv);
 
         // Other pending invitations involving either person in this slot can no longer happen.
         for (Invitation other : invitations.findOverlapping(InvitationStatus.PENDING, people,
                 inv.getStartTime(), inv.getEndTime())) {
             if (!other.getId().equals(inv.getId())) {
                 other.cancel(null, "Time slot taken by another confirmed session", now);
+                events.publishAll(other);
             }
         }
         return InvitationView.forViewer(inv, actorId);
@@ -139,6 +149,7 @@ public class InvitationService {
         Invitation inv = invitation(invitationId);
         inv.advanceClock(now);
         inv.decline(actorId, reason, now);
+        events.publishAll(inv);
         return InvitationView.forViewer(inv, actorId);
     }
 
@@ -148,6 +159,7 @@ public class InvitationService {
         Invitation inv = invitation(invitationId);
         inv.advanceClock(now);
         inv.cancel(actorId, reason, now);
+        events.publishAll(inv);
         return InvitationView.forViewer(inv, actorId);
     }
 
@@ -157,6 +169,7 @@ public class InvitationService {
         Invitation inv = invitation(invitationId);
         inv.advanceClock(now);
         inv.updateMeetingLink(actorId, linkValidator.validate(link), now);
+        events.publishAll(inv);
         return InvitationView.forViewer(inv, actorId);
     }
 
@@ -188,12 +201,18 @@ public class InvitationService {
         Instant now = Instant.now(clock);
         int changed = 0;
         for (Invitation i : invitations.findByStatusAndStartTimeLessThanEqual(InvitationStatus.PENDING, now)) {
-            changed += i.advanceClock(now) ? 1 : 0;
+            changed += advance(i, now);
         }
         for (Invitation i : invitations.findByStatusAndEndTimeLessThanEqual(InvitationStatus.CONFIRMED, now)) {
-            changed += i.advanceClock(now) ? 1 : 0;
+            changed += advance(i, now);
         }
         return changed;
+    }
+
+    private int advance(Invitation i, Instant now) {
+        boolean changed = i.advanceClock(now);
+        events.publishAll(i);
+        return changed ? 1 : 0;
     }
 
     private User user(Long id) {

@@ -4,6 +4,7 @@ import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
+import com.mockmatch.notification.InvitationEventPublisher;
 import com.mockmatch.profile.ProfileDtos.SlotView;
 import com.mockmatch.profile.ProfileDtos.UpdateProfileRequest;
 import com.mockmatch.user.User;
@@ -28,13 +29,15 @@ public class ProfileService {
     private final UserRepository users;
     private final AvailabilityRepository slots;
     private final InvitationRepository invitations;
+    private final InvitationEventPublisher events;
     private final Clock clock;
 
     public ProfileService(UserRepository users, AvailabilityRepository slots,
-                          InvitationRepository invitations, Clock clock) {
+                          InvitationRepository invitations, InvitationEventPublisher events, Clock clock) {
         this.users = users;
         this.slots = slots;
         this.invitations = invitations;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -103,6 +106,7 @@ public class ProfileService {
         Instant now = Instant.now(clock);
         for (Invitation pending : invitations.findForUserAt(userId, slot.getStartTime(), InvitationStatus.PENDING)) {
             pending.cancel(null, Invitation.AVAILABILITY_REMOVED, now);
+            events.publishAll(pending);
         }
         slots.delete(slot);
     }

@@ -39,7 +39,7 @@ import java.util.Set;
  * </ul>
  * "Earliest available" ranks Ben first; "Most common slots" ranks Kevin first. Ben lives in
  * America/Los_Angeles, so "Similar time zone" also ranks Kevin first (Murphy and Kevin share a zone).
- * Kevin and Murphy also had an OOD session yesterday at 19:00 (COMPLETED), so written feedback can
+ * Kevin and Murphy also had an Algorithm session yesterday at 19:00 (COMPLETED), so written feedback can
  * be shown straight away.
  */
 @Component
@@ -105,7 +105,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         addSlots(ben, tonight, ZonedDateTime.of(tomorrow.plusDays(1), LocalTime.of(10, 0), zone));
         addSlots(kevin, t19, t20, t21);
         seedCompletedSession(kevin, murphy, ZonedDateTime.of(now.toLocalDate().minusDays(1), LocalTime.of(19, 0), zone));
-        log.info("Seeded demo accounts (password '{}'): admin@, murphy@, ben@, kevin@mockmatch.dev", DEMO_PASSWORD);
+        log.info("Seeded the four MockMatch demo accounts");
     }
 
     /** A finished session, created and driven through the normal lifecycle so its notifications exist too. */

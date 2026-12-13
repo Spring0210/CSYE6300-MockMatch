@@ -73,6 +73,30 @@ class InvitationEventTest {
     }
 
     @Test
+    void reminderWindowIncludesExactlyOneHourButExcludesTheStartTime() {
+        Invitation inv = saved();
+        inv.accept(2L, now);
+        inv.drainEvents();
+        Instant due = start.minus(Duration.ofHours(1));
+        inv.remindIfDue(due.minusSeconds(1));
+        assertTrue(inv.drainEvents().isEmpty());
+
+        inv.remindIfDue(due);
+        InvitationEvent reminder = single(inv);
+        assertEquals(InvitationEventType.REMINDER, reminder.type());
+        assertTrue(reminder.bySystem());
+        assertEquals(InvitationStatus.CONFIRMED, inv.getStatus());
+        inv.remindIfDue(start.minusSeconds(1));
+        assertTrue(inv.drainEvents().isEmpty());
+
+        Invitation missed = saved();
+        missed.accept(2L, now);
+        missed.drainEvents();
+        missed.remindIfDue(start);
+        assertTrue(missed.drainEvents().isEmpty());
+    }
+
+    @Test
     void systemCancelHasNoActor() {
         Invitation inv = saved();
         inv.drainEvents();

@@ -51,6 +51,7 @@ import java.util.Set;
         @Index(name = "idx_inv_status_start", columnList = "status,startTime")})
 public class Invitation {
     public static final Duration SESSION_LENGTH = Duration.ofMinutes(60);
+    public static final Duration REMINDER_LEAD_TIME = Duration.ofHours(1);
     public static final String AVAILABILITY_REMOVED = "A participant removed availability for this time";
 
     @Id
@@ -95,6 +96,9 @@ public class Invitation {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    /** Committed with the two inbox messages and audit entry, including across restarts. */
+    private Instant reminderSentAt;
+
     /** Optimistic locking: two people acting on the same invitation at once cannot both win. */
     @Version
     private Long version;
@@ -138,12 +142,25 @@ public class Invitation {
     }
 
     public void leaveFeedback(Long actorId, String text, Instant now) {
-        state().leaveFeedback(this, actorId, text, now);
+        leaveFeedback(actorId, text, null, now);
+    }
+
+    public void leaveFeedback(Long actorId, String text, Integer rating, Instant now) {
+        state().leaveFeedback(this, actorId, text, rating, now);
     }
 
     /** Applies time-based transitions (PENDING -> EXPIRED, CONFIRMED -> COMPLETED). Returns true if changed. */
     public boolean advanceClock(Instant now) {
         return state().onTimePassed(this, now);
+    }
+
+    /** Entering the reminder window does not change the status or any participant actions. */
+    public void remindIfDue(Instant now) {
+        if (status == InvitationStatus.CONFIRMED && reminderSentAt == null
+                && startTime.isAfter(now) && !startTime.isAfter(now.plus(REMINDER_LEAD_TIME))) {
+            reminderSentAt = now;
+            recordEvent(InvitationEventType.REMINDER, null, null, now);
+        }
     }
 
     public Set<InvitationAction> allowedActions(Long viewerId) {
@@ -162,9 +179,9 @@ public class Invitation {
     }
 
     /** Called by CompletedState once it has checked who may write. */
-    public void addFeedbackInternal(Long authorId, String text, Instant now) {
+    public void addFeedbackInternal(Long authorId, String text, Integer rating, Instant now) {
         User author = isSender(authorId) ? sender : receiver;
-        feedback.add(new SessionFeedback(this, author, counterpartOf(authorId), text, now));
+        feedback.add(new SessionFeedback(this, author, counterpartOf(authorId), text, rating, now));
         recordEvent(InvitationEventType.FEEDBACK_LEFT, authorId, null, now);
     }
 

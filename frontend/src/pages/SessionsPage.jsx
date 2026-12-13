@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { canExportCalendar, downloadCalendar } from '../calendarAdapter.js';
 import Avatar from '../components/Avatar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Icon from '../components/Icon.jsx';
@@ -21,6 +22,7 @@ function SessionCard({ inv, selected, onChanged, onError }) {
   const card = useRef(null);
   const [mode, setMode] = useState(null); // 'decline' | 'cancel' | 'link' | 'feedback'
   const [text, setText] = useState('');
+  const [rating, setRating] = useState('');
   const [busy, setBusy] = useState(false);
   const sent = inv.direction === 'SENT';
   const other = sent ? inv.receiver : inv.sender;
@@ -50,8 +52,19 @@ function SessionCard({ inv, selected, onChanged, onError }) {
     }
   };
 
+  const exportCalendar = async () => {
+    // Fetch the latest link and status in case the other participant changed the session.
+    const latest = (await api.invitations(inv.direction.toLowerCase())).find((i) => i.id === inv.id);
+    if (!canExportCalendar(latest)) {
+      onChanged();
+      throw new Error('This session is no longer available for export.');
+    }
+    downloadCalendar(latest);
+  };
+
   const open = (m) => {
     setMode(m);
+    setRating('');
     setText(m === 'link' ? inv.meetingLink || '' : '');
   };
 
@@ -86,6 +99,7 @@ function SessionCard({ inv, selected, onChanged, onError }) {
             <div className="feedback partner">
               <div className="feedback-head"><Icon name="message" size={14} />Feedback from {other.displayName}
                 <span className="feedback-date">{formatDateTime(inv.partnerFeedback.createdAt)}</span></div>
+              {inv.partnerFeedback.rating != null && <p>Rating received · {inv.partnerFeedback.rating}/5</p>}
               <p>{inv.partnerFeedback.text}</p>
             </div>
           )}
@@ -93,6 +107,7 @@ function SessionCard({ inv, selected, onChanged, onError }) {
             <div className="feedback mine">
               <div className="feedback-head"><Icon name="check" size={14} />Your feedback for {other.displayName}
                 <span className="feedback-date">{formatDateTime(inv.myFeedback.createdAt)}</span></div>
+              {inv.myFeedback.rating != null && <p>Your rating · {inv.myFeedback.rating}/5</p>}
               <p>{inv.myFeedback.text}</p>
             </div>
           )}
@@ -106,12 +121,19 @@ function SessionCard({ inv, selected, onChanged, onError }) {
               <label>Feedback for {other.displayName}
                 <textarea rows={4} maxLength={1000} autoFocus value={text} onChange={(e) => setText(e.target.value)}
                   placeholder="What went well? What should they practise next?" />
-                <span className="field-hint"><span>Only {other.displayName} can see this.</span><span>{text.length}/1000</span></span>
+                <span className="field-hint"><span>Only you and {other.displayName} can read this.</span><span>{text.length}/1000</span></span>
+              </label>
+              <label>Session rating (optional)
+                <select value={rating} onChange={(e) => setRating(e.target.value)}>
+                  <option value="">No rating</option>
+                  {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} out of 5</option>)}
+                </select>
+                <span className="field-hint">Other students can see {other.displayName}’s average rating and rating count.</span>
               </label>
               <div className="row end" style={{ marginTop: 0 }}>
                 <button className="btn quiet small" onClick={() => setMode(null)}>Cancel</button>
                 <button className="btn primary small" disabled={!text.trim()}
-                  onClick={() => run(() => api.leaveFeedback(inv.id, text))}>Send feedback</button>
+                  onClick={() => run(() => api.leaveFeedback(inv.id, text, rating ? Number(rating) : null))}>Send feedback</button>
               </div>
             </div>
           ) : mode ? (
@@ -128,6 +150,9 @@ function SessionCard({ inv, selected, onChanged, onError }) {
               {can('ACCEPT') && <button className="btn primary small" onClick={() => run(() => api.accept(inv.id))}><Icon name="check" size={15} />Accept</button>}
               {can('DECLINE') && <button className="btn ghost small" onClick={() => open('decline')}>Decline</button>}
               {can('UPDATE_LINK') && <button className="btn secondary small" onClick={() => open('link')}><Icon name="link" size={15} />{inv.meetingLink ? 'Change link' : 'Add meeting link'}</button>}
+              {canExportCalendar(inv) && <button className="btn ghost small" onClick={() => run(exportCalendar)}>
+                <Icon name="calendar" size={15} />Export calendar (.ics)
+              </button>}
               {can('LEAVE_FEEDBACK') && <button className="btn primary small" onClick={() => open('feedback')}><Icon name="message" size={15} />Leave feedback</button>}
               {can('CANCEL') && <button className="btn danger-ghost small" onClick={() => open('cancel')}>{inv.status === 'PENDING' ? 'Withdraw' : 'Cancel session'}</button>}
             </>

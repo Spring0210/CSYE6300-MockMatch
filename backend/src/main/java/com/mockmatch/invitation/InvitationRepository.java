@@ -1,6 +1,8 @@
 package com.mockmatch.invitation;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -68,4 +70,13 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
     List<Invitation> findByStatusAndStartTimeLessThanEqual(InvitationStatus status, Instant time);
 
     List<Invitation> findByStatusAndEndTimeLessThanEqual(InvitationStatus status, Instant time);
+
+    /** Lock due sessions until the observers and reminder timestamp commit together. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from Invitation i where i.status = com.mockmatch.invitation.InvitationStatus.CONFIRMED
+            and i.startTime > :now and i.startTime <= :until and i.reminderSentAt is null
+            order by i.id
+            """)
+    List<Invitation> findDueReminders(@Param("now") Instant now, @Param("until") Instant until);
 }

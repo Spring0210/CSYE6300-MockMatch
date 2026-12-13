@@ -8,6 +8,7 @@ import com.mockmatch.matching.eligibility.MatchContext;
 import com.mockmatch.matching.eligibility.PartnerEligibility;
 import com.mockmatch.matching.eligibility.StudentEligibility;
 import com.mockmatch.matching.eligibility.TopicEligibilityDecorator;
+import com.mockmatch.matching.strategy.BestRatedStrategy;
 import com.mockmatch.matching.strategy.EarliestAvailableStrategy;
 import com.mockmatch.matching.strategy.MostCommonSlotsStrategy;
 import com.mockmatch.matching.strategy.SimilarTimezoneStrategy;
@@ -51,7 +52,7 @@ class MatchingRulesTest {
 
     static Recommendation rec(long id, String name, List<Instant> slots, int timezoneGapMinutes) {
         return new Recommendation(id, name, "UTC", Set.of(), Set.of(), slots, List.of(), slots.get(0), slots.size(),
-                "", List.of(), null, null, null, timezoneGapMinutes);
+                "", List.of(), null, null, null, timezoneGapMinutes, null, 0);
     }
 
     private MatchContext run(User candidate, ScheduleSnapshot snapshot) {
@@ -155,7 +156,7 @@ class MatchingRulesTest {
     void rankingTiesBetweenStudentsWithTheSameNameUseTheirIds() {
         Recommendation lowerId = rec(2L, "Alex", List.of(tonight));
         Recommendation higherId = rec(3L, "alex", List.of(tonight));
-        for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy())) {
+        for (var strategy : List.of(new EarliestAvailableStrategy(), new MostCommonSlotsStrategy(), new BestRatedStrategy())) {
             assertEquals(List.of(lowerId, higherId),
                     List.of(higherId, lowerId).stream().sorted(strategy.comparator()).toList());
         }

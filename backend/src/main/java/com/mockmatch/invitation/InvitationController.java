@@ -66,7 +66,7 @@ public class InvitationController {
     @PostMapping("/{id}/feedback")
     public InvitationView feedback(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me, @PathVariable Long id,
                                    @Valid @RequestBody FeedbackRequest req) {
-        return service.leaveFeedback(me.id(), id, req.text());
+        return service.leaveFeedback(me.id(), id, req.text(), req.score());
     }
 
     @PutMapping("/{id}/meeting-link")

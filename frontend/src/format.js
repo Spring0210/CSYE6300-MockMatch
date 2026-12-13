@@ -76,6 +76,7 @@ export const EVENT_LABEL = {
   COMPLETED: 'Completed',
   MEETING_LINK_CHANGED: 'Meeting link',
   FEEDBACK_LEFT: 'Feedback',
+  REMINDER: 'Session reminder',
 };
 
 export function formatDateTime(iso) {

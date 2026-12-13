@@ -1,142 +1,126 @@
-# MockMatch: Peer Mock Interview Matching
+# MockMatch
 
-CSYE 6300 Software Design Patterns, Group 11, final project, Milestone 2.
+**CSYE 6300 Software Design Patterns, Group 11 final project**
 
-MockMatch helps students looking for software-engineering jobs book a 60-minute mock interview
-with a classmate. Students can practise **Algorithm**, **OOD**, or **Behavioral Questions (BQ)**
-together when they share a free hour. They can choose the same topic or help each other with
-different topics. The invitation records the chosen topic and time. Participants can add a Zoom,
-Google Meet or Microsoft Teams link. Both people get in-app notifications as the invitation moves
-through its lifecycle, and after the session each can leave written feedback for the other.
+Yun Xu, Jiajun Zheng, Zehao Wu, Rajath Kiran Hegde and Harshitha Kasu
+
+MockMatch pairs students for a 60-minute practice interview. Two classmates can work on the
+same topic or trade coaching in algorithms, object-oriented design (OOD) or behavioral questions.
+The application checks for a shared hour before an invitation and again when the recipient accepts.
+
+## Build and run with the demo data
+
+Extract the whole archive. In two terminals, start in the `MockMatch` folder that contains
+this README, `backend/` and `frontend/`. Use JDK 17 and set `JAVA_HOME` to its installation directory.
+Use Node.js 22 with npm. The first build downloads Maven and dependencies,
+so it requires internet access. The Maven wrapper is included. The H2 profile needs no
+external database, Docker, account, API key or environment file.
+
+Check your tools with `java -version`, `javac -version`, `node -v` and `npm -v`.
+The tested versions are JDK 17.0.12, Node.js 22.19.0 and npm 10.9.3.
+
+### Terminal 1. Build and launch the API
+
+On macOS or Linux, run the following commands. The package step runs the Java tests.
+
+```sh
+cd backend
+sh ./mvnw clean package
+java -jar target/mockmatch-backend-1.0.0.jar --spring.profiles.active=h2
+```
+
+On Windows, use PowerShell.
+
+```powershell
+cd backend
+.\mvnw.cmd clean package
+java -jar target/mockmatch-backend-1.0.0.jar --spring.profiles.active=h2
+```
+
+Wait for the backend to start on port 8080 and seed the four accounts.
+Leave this terminal running. H2 holds data in memory. Restarting the API resets the demo.
+
+### Terminal 2. Build and launch the web app
+
+```sh
+cd frontend
+npm ci
+npm test
+npm run build
+npm run dev -- --strictPort
+```
+
+Open <http://localhost:5173>. Vite forwards `/api` to Spring Boot. Use a demo account button
+to fill the login form, then click **Log in**. Stop each server with Ctrl+C.
+To run tests alone, use `sh ./mvnw test` (Windows `.\mvnw.cmd test`) in `backend` and
+`npm test` in `frontend` after installing the dependencies.
+
+**If 8080 or 5173 is busy**, use these launch commands after the builds. Keep the same
+working directories as above. The demo then runs at <http://127.0.0.1:5189>.
+
+```sh
+# Terminal 1 in backend
+java -jar target/mockmatch-backend-1.0.0.jar --spring.profiles.active=h2 --server.address=127.0.0.1 --server.port=8098 --mockmatch.web-origins=http://127.0.0.1:5189
+
+# Terminal 2 in frontend (macOS or Linux)
+MOCKMATCH_API_TARGET=http://127.0.0.1:8098 npm run dev -- --host 127.0.0.1 --port 5189 --strictPort
+```
+
+For Terminal 2 on Windows, set `$env:MOCKMATCH_API_TARGET="http://127.0.0.1:8098"` on
+its own line before `npm run dev -- --host 127.0.0.1 --port 5189 --strictPort`.
+
+### Optional persistent database
+
+Run `docker compose up -d` from the folder containing this README, wait for MySQL 8.4 to
+finish initializing on port 3306, then replace the H2 launch command in `backend` with
+`java -jar target/mockmatch-backend-1.0.0.jar --spring.profiles.active=mysql --spring.datasource.password=mockmatch`.
+The compose password is for this local demo only. To stop the database, run
+`docker compose down` from the same folder as `docker-compose.yml`. The named volume
+retains its data. For an existing MySQL server set `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER` and `DB_PASSWORD` for an empty database, and omit the password flag.
+Demo data loads only when the users table is empty. Use H2 to replay the demo without
+changing a previous milestone's database.
+
+## Demo accounts and walkthrough
+
+The password for the four local demo accounts is `password123`. The sign-in page
+provides a button for each. Use separate browser profiles for simultaneous logins,
+or log out to change roles. The browser displays times in its local time zone.
+
+| Account | What to show |
+| --- | --- |
+| murphy@mockmatch.dev | Wants to practice OOD and can coach algorithms. |
+| ben@mockmatch.dev | Can coach OOD. Shares the earliest available hour with Murphy. |
+| kevin@mockmatch.dev | Can coach OOD. Shares three later hours and Murphy's time zone. |
+| admin@mockmatch.dev | Can inspect accounts, session statistics and the audit log. |
+
+1. **Compare partners.** As Murphy, choose OOD under **Find partners**. **Earliest available** puts Ben first. **Most common slots** and **Similar time zone** put Kevin first. Both qualify under the same matching rules.
+2. **Rate a past session.** In **My sessions**, find the completed Algorithm session with Kevin under **History**. Choose **Leave feedback**, write a comment and select 5 out of 5. Send it. The action disappears for Murphy on this session.
+3. **Compare ratings.** Return to **Find partners**, choose **Best rated** and check that Kevin ranks above unrated Ben. Only the average and count appear on partner cards. The written comment stays between the participants.
+4. **Book an hour.** Pick Ben's free slot and send the invitation. Log in as Ben, open **My sessions** and accept. Add a meeting link from Zoom, Meet or Teams if desired. Choose **Export calendar (.ics)** to save the confirmed session. This is a one-time export. Download a new copy if the meeting details change.
+5. **Verify results.** Murphy's notification bell shows Ben's acceptance. Log in as Admin. The table shows one confirmed OOD session and one completed Algorithm session. The audit log lists events without revealing feedback text.
+6. **Try the reminder separately.** Start fresh in H2. In each student's **Profile**, add the same future half-hour boundary within the next hour, for example 3:30 PM if it is 3:10 PM. Book that specific slot. An immediate reminder goes to both participants when they confirm inside the one-hour window. For earlier bookings, the scheduler checks once per minute. Repeated checks skip sessions that already received a reminder.
+
+## What changed after Milestone 2
+
+| Feature | Behavior |
+| --- | --- |
+| Session reminders | Both participants get one in-app reminder during the hour before a confirmed session. |
+| Session ratings | Each participant can add a whole-number rating from 1 to 5 to their written feedback after completion. |
+| Best rated | Average received rating determines rank. Unrated partners follow rated partners. Earlier slots, then name and ID break ties. |
+| Admin statistics | Each invitation counts once by topic and current status. The overview also counts accounts. |
+| Calendar export | A client-side Adapter converts a confirmed session to an iCalendar event with UTC start and end times. |
+
+## Technology
 
 | Layer | Tech |
 |-------|------|
 | Backend | Java 17, Spring Boot 3.4 (Web, Data JPA, Validation), BCrypt |
-| Frontend | React 18 + Vite 5, React Router |
+| Frontend | React 18.3.1, Vite 6.4.6, React Router 7.18.7 |
 | Database | MySQL 8 (default) or in-memory H2 (zero-setup mode) |
-| Tests | JUnit 5, Spring Boot Test + MockMvc |
+| Tests | JUnit 5, Spring Boot Test, MockMvc, Node.js test runner |
 
-## Requirements
-
-* JDK 17+ (`java -version`)
-* Node.js 18+ and npm (`node -v`)
-* MySQL 8+ **or** Docker **or** nothing (use the H2 mode)
-
-Maven is not required: the backend ships with the Maven wrapper (`./mvnw`).
-
-## Run it
-
-### 1. Backend (http://localhost:8080)
-
-Option A: MySQL (default). The database `mockmatch` is created automatically.
-
-```bash
-cd backend
-./mvnw spring-boot:run                       # uses root with an empty password on localhost:3306
-# other credentials:
-DB_USER=me DB_PASSWORD=secret ./mvnw spring-boot:run
-```
-
-No local MySQL? Start one with Docker from the repository root, then run the backend with its password:
-
-```bash
-docker compose up -d
-cd backend && DB_PASSWORD=mockmatch ./mvnw spring-boot:run
-```
-
-> **Upgrading from Milestone 1?** The schema upgrades in place (new tables and nullable columns),
-> but demo data is only created on an empty database. To see the Milestone 2 demo data (bios, the
-> completed session, notifications), reset the database first: `DROP DATABASE mockmatch;` in MySQL,
-> or `docker compose down -v` for the Docker database. Or use the H2 mode below.
-
-Option B: zero setup with in-memory H2 (data is lost when the backend stops):
-
-```bash
-cd backend
-./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
-```
-
-#### Windows (PowerShell) notes
-
-Use `mvnw.cmd` instead of `./mvnw`, and set environment variables with `$env:NAME="value"` on its
-own line (PowerShell does not support the `NAME=value command` prefix form used above):
-
-```powershell
-cd backend
-$env:DB_PASSWORD="mockmatch"; .\mvnw.cmd spring-boot:run
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"   # H2 mode; quote the -D flag
-```
-
-Run every command from inside `backend/` or `frontend/`, not the repository root — `npm ci` and
-`mvnw.cmd` fail if `package.json` / `pom.xml` aren't in the current directory.
-
-### 2. Frontend (http://localhost:5173)
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Open http://localhost:5173. The dev server forwards `/api` to the backend.
-
-### 3. Tests
-
-```bash
-cd backend
-./mvnw test          # runs on H2, no MySQL needed
-```
-
-## Demo accounts
-
-On an empty database the backend creates these accounts (password `password123` for all).
-The login page has one-click buttons for them.
-
-| Account | Wants to practise | Can coach | Level · target roles | Time zone | Free time (relative to when the backend starts) |
-|---------|-------------------|-----------|----------------------|-----------|-------------------------------------------------|
-| murphy@mockmatch.dev | OOD | Algorithm | Intermediate · Backend SWE, New Grad | New York | tonight (now + 2 h), tomorrow 19:00, 20:00, 21:00 |
-| ben@mockmatch.dev | Algorithm | OOD | Advanced · Full-stack SWE | Los Angeles | tonight (now + 2 h), the day after tomorrow 10:00 |
-| kevin@mockmatch.dev | Algorithm | OOD | Beginner · SWE Intern | New York | tomorrow 19:00, 20:00, 21:00 |
-| admin@mockmatch.dev | (administrator) | | | | |
-
-Kevin and Murphy also had an Algorithm session (Kevin practised, Murphy coached) yesterday at 19:00. It is already **Completed**, so both
-can leave feedback right away, and its notifications are in their inboxes.
-
-Slot times are generated in `America/New_York` (`mockmatch.demo-timezone`). Restarting the backend
-in H2 mode gives you a fresh copy of the demo accounts and upcoming slots.
-
-### Acceptance scenario
-
-1. **Strategy.** Log in as Murphy and open *Find partners* (OOD). Ben and Kevin can both coach Murphy
-   on OOD, and Murphy can coach each of them on Algorithm. With *Earliest available*, Ben is #1
-   (1 common slot). Switch to *Most common slots* and Kevin becomes #1 (3 common slots).
-2. **Invite.** Click Ben's tonight slot and Kevin's tomorrow 19:00 slot and send both invitations.
-3. **State.** Log in as Ben, open *My sessions*, accept, and add a Zoom link. Log in as Kevin and
-   decline. Murphy now sees Ben's session *Confirmed* with the link, and Kevin's *Declined* with no
-   actions left.
-4. **Conflict rule.** Accepting an invitation fails if either person already has a confirmed session
-   at that time. Accepting also cancels overlapping pending invitations for either person.
-5. **Availability changes.** Send a new invitation, then remove its free slot from either
-   participant's profile. The pending invitation moves to history with an explanation. Opening
-   it from an older tab and trying to accept it returns a conflict.
-
-6. **Notifications (Observer).** After step 2, Ben and Kevin see an unread badge on the bell. After
-   step 3, Murphy is told that Ben accepted, Kevin declined and Ben added a meeting link. Clicking a
-   notification opens the session. The admin page shows every event in the **Audit log**.
-7. **Feedback (State).** As Murphy, open *My sessions* and click **Leave feedback** on the completed
-   session with Kevin. Kevin gets a notification and sees the feedback on the same session. A second
-   attempt, or feedback on a session that is not completed, is rejected.
-8. **Blocking (Decorator).** On *Find partners*, click **Block** on Kevin's card and confirm. Kevin
-   disappears from Murphy's list and Murphy from Kevin's, and pending invitations between them are
-   cancelled. Unblock him under *Blocked students* on the profile page.
-9. **Similar time zone (Strategy).** Switch the ranking to *Similar time zone*: Kevin (New York) comes
-   before Ben (Los Angeles, "3 h apart").
-
-To try a BQ match, register two students who both want to practise Behavioral Questions, leave their
-optional help topics empty, and give them the same future start time. Open *Find partners* as
-either student, select *Behavioral Questions (BQ)* and invite the other student for that hour.
-
-## Features
+## Milestone history
 
 ### Milestone 2
 
@@ -191,32 +175,32 @@ audit log). A completed session additionally accepts one piece of feedback from 
 | Pattern | Where | What it does |
 |---------|-------|--------------|
 | **State** | `backend/.../invitation/state/` | One class per status. Each state allows only its own transitions and decides which buttons the UI shows (`allowedActions`). |
-| **Observer** (M2) | `backend/.../notification/` | `InvitationEventPublisher` (subject) notifies `NotificationObserver` and `AuditLogObserver` of every invitation event. `Invitation` records its own events, and every service path publishes them. |
-| **State** (M2 extension) | `CompletedState` | `leaveFeedback` is allowed only in COMPLETED, once per participant; `allowedActions` offers `LEAVE_FEEDBACK` until then. |
-| **Strategy** | `backend/.../matching/strategy/` | `EarliestAvailableStrategy`, `MostCommonSlotsStrategy` and (M2) `SimilarTimezoneStrategy` rank the same eligible partners differently; switchable at runtime. |
+| **Observer** | `backend/.../notification/` | `InvitationEventPublisher` (subject) notifies `NotificationObserver` and `AuditLogObserver` of every invitation event. `Invitation` records its own events, and every service path publishes them. |
+| **State** (feedback) | `CompletedState` | Each participant may give feedback once in COMPLETED. `allowedActions` offers `LEAVE_FEEDBACK` until then. The same state checks the optional rating. |
+| **Strategy** | `backend/.../matching/strategy/` | `EarliestAvailableStrategy`, `MostCommonSlotsStrategy`, `SimilarTimezoneStrategy` and `BestRatedStrategy` rank the same eligible partners differently. Students can switch at runtime. |
 | **Decorator** | `backend/.../matching/eligibility/` | Wraps the basic student check with (M2) `BlockedPartnerEligibilityDecorator`, then topic and availability checks. Recommendations and invitations use the same composition and return the first rejection. |
-| **Builder** | `Invitation.builder()` | The only way to create an invitation; sets the 60-minute end time and validates required fields. |
+| **Builder** | `Invitation.builder()` | Validates the required fields and sets the end time 60 minutes after the start. |
 | **Factory Method** | `backend/.../user/AccountFactory` | `StudentAccountFactory` (public sign-up) and `AdminAccountFactory` (seeded) share one account-creation algorithm. |
-
+| **Adapter** | `frontend/src/calendarAdapter.js` | Converts a participant’s confirmed session view to an iCalendar event for download. |
 
 ## API overview
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | returns `{token, user}` |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | login and registration return `{token, user}` |
 | GET / PUT | `/api/me`, `/api/me/profile` | profile, practice preferences, bio, experience level, target roles |
 | GET / POST / DELETE | `/api/me/availability[/{id}]` | free 60-minute slots |
-| GET | `/api/recommendations?topic=OOD&strategy=earliest\|most-slots\|timezone` | ranked partners |
+| GET | `/api/recommendations?topic=OOD&strategy=earliest\|most-slots\|timezone\|best-rated` | ranked partners |
 | POST / GET | `/api/invitations`, `/api/invitations?box=all\|sent\|received` | create, list |
 | POST | `/api/invitations/{id}/accept\|decline\|cancel` | lifecycle actions |
 | PUT | `/api/invitations/{id}/meeting-link` | confirmed sessions only |
-| POST | `/api/invitations/{id}/feedback` | `{text}`, completed sessions only, once per participant |
+| POST | `/api/invitations/{id}/feedback` | `{"text":"Helpful examples","rating":5}`, rating optional, completed sessions only, once per participant |
 | GET | `/api/notifications`, `/api/notifications/unread-count` | my latest 50 notifications, unread count |
 | POST | `/api/notifications/{id}/read`, `/api/notifications/read-all` | mark as read |
 | GET / POST / DELETE | `/api/me/blocks[/{userId}]` | my block list |
 | GET | `/api/admin/users`, `/api/admin/invitations`, `/api/admin/audit-log` | administrators only |
 
-All endpoints except register/login need `Authorization: Bearer <token>`. Errors are returned as `{"error": "..."}`.
+Protected endpoints need `Authorization: Bearer <token>`. Errors are returned as `{"error": "..."}`.
 
 ## Project layout
 

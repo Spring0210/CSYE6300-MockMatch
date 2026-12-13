@@ -13,7 +13,7 @@
 
     <groupId>edu.neu.csye6300</groupId>
     <artifactId>mockmatch-backend</artifactId>
-    <version>1.0.0-M1</version>
+    <version>1.0.0</version>
     <name>MockMatch Backend</name>
     <description>Peer mock interview matching platform - REST API</description>
 

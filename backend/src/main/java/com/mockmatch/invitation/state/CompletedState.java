@@ -21,14 +21,17 @@ public final class CompletedState implements InvitationState {
     }
 
     @Override
-    public void leaveFeedback(Invitation inv, Long actorId, String text, Instant now) {
+    public void leaveFeedback(Invitation inv, Long actorId, String text, Integer rating, Instant now) {
         if (!inv.isParticipant(actorId)) {
             throw ApiException.forbidden("Only the two participants can leave feedback");
         }
         if (inv.hasFeedbackFrom(actorId)) {
             throw ApiException.conflict("You already left feedback for this session");
         }
-        inv.addFeedbackInternal(actorId, text, now);
+        if (rating != null && (rating < 1 || rating > 5)) {
+            throw ApiException.badRequest("Choose a rating from 1 to 5");
+        }
+        inv.addFeedbackInternal(actorId, text, rating, now);
     }
 
     @Override

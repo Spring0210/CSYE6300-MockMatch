@@ -33,7 +33,7 @@ public interface InvitationState {
         throw new IllegalTransitionException(status(), "update the meeting link of");
     }
 
-    default void leaveFeedback(Invitation inv, Long actorId, String text, Instant now) {
+    default void leaveFeedback(Invitation inv, Long actorId, String text, Integer rating, Instant now) {
         throw new IllegalTransitionException(status(), "leave feedback on");
     }
 

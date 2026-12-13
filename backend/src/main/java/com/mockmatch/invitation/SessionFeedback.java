@@ -40,17 +40,21 @@ public class SessionFeedback {
     @Column(nullable = false, length = MAX_LENGTH)
     private String text;
 
+    /** Optional, so existing feedback remains valid and does not affect the average. */
+    private Integer rating;
+
     @Column(nullable = false)
     private Instant createdAt;
 
     protected SessionFeedback() {
     }
 
-    SessionFeedback(Invitation invitation, User author, User recipient, String text, Instant createdAt) {
+    SessionFeedback(Invitation invitation, User author, User recipient, String text, Integer rating, Instant createdAt) {
         this.invitation = invitation;
         this.author = author;
         this.recipient = recipient;
         this.text = text;
+        this.rating = rating;
         this.createdAt = createdAt;
     }
 
@@ -68,6 +72,10 @@ public class SessionFeedback {
 
     public String getText() {
         return text;
+    }
+
+    public Integer getRating() {
+        return rating;
     }
 
     public Instant getCreatedAt() {

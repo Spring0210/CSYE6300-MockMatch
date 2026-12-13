@@ -1,10 +1,12 @@
 package com.mockmatch.invitation;
 
 import com.mockmatch.user.Topic;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Set;
 
@@ -30,12 +32,18 @@ public final class InvitationDtos {
 
     public record FeedbackRequest(@NotBlank(message = "Write some feedback first")
                                   @Size(max = SessionFeedback.MAX_LENGTH,
-                                          message = "Feedback must be at most 1000 characters") String text) {
+                                          message = "Feedback must be at most 1000 characters") String text,
+                                  @Digits(integer = 1, fraction = 0, message = "must be a whole number from 1 to 5")
+                                  BigDecimal rating) {
+        // Binding directly to Integer would let Jackson silently truncate fractional scores.
+        public Integer score() {
+            return rating == null ? null : rating.intValueExact();
+        }
     }
 
-    public record FeedbackView(String text, Instant createdAt) {
+    public record FeedbackView(String text, Integer rating, Instant createdAt) {
         static FeedbackView of(SessionFeedback f) {
-            return new FeedbackView(f.getText(), f.getCreatedAt());
+            return new FeedbackView(f.getText(), f.getRating(), f.getCreatedAt());
         }
     }
 

@@ -51,6 +51,7 @@ class FeedbackApiTest extends ApiTestSupport {
         JsonNode mine = body(send(murphy, "POST", "/api/invitations/" + id + "/feedback", Map.of("text", "  " + text + " "))
                 .andExpect(status().isOk()));
         assertEquals(text, mine.get("myFeedback").get("text").asText());
+        assertTrue(mine.get("myFeedback").get("rating").isNull());
         assertTrue(mine.get("partnerFeedback").isNull());
         assertFalse(mine.get("allowedActions").toString().contains("LEAVE_FEEDBACK"));
 
@@ -75,11 +76,51 @@ class FeedbackApiTest extends ApiTestSupport {
     }
 
     @Test
+    void ratingsAreWholeNumbersFromOneToFiveAndCannotBeResubmitted() throws Exception {
+        String murphy = login("murphy");
+        long id = completedFor(murphy, "received").get("id").asLong();
+        String url = "/api/invitations/" + id + "/feedback";
+        for (Number score : new Number[] {0, 6, 3.5}) {
+            send(murphy, "POST", url, Map.of("text", "A good start", "rating", score)).andExpect(status().isBadRequest());
+        }
+        send(murphy, "POST", url, Map.of("rating", 1)).andExpect(status().isBadRequest());
+        send(login("ben"), "POST", url, Map.of("text", "Not my session", "rating", 1)).andExpect(status().isForbidden());
+        JsonNode saved = body(send(murphy, "POST", url, Map.of("text", "A good start", "rating", 1))
+                .andExpect(status().isOk()));
+        assertEquals(1, saved.get("myFeedback").get("rating").asInt());
+        send(murphy, "POST", url, Map.of("text", "Again", "rating", 5)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void bestRatedShowsTheRecipientsScoreButKeepsCommentsPrivate() throws Exception {
+        String murphy = login("murphy");
+        long id = completedFor(murphy, "received").get("id").asLong();
+        String privateNote = "Good edge cases in your second solution";
+        send(murphy, "POST", "/api/invitations/" + id + "/feedback", Map.of("text", privateNote, "rating", 5))
+                .andExpect(status().isOk());
+        JsonNode partner = completedFor(login("kevin"), "sent").get("partnerFeedback");
+        assertEquals(privateNote, partner.get("text").asText());
+        assertEquals(5, partner.get("rating").asInt());
+        JsonNode partners = recommend(murphy, "OOD", "best-rated").get("partners");
+        assertEquals("Kevin", partners.get(0).get("displayName").asText());
+        assertEquals(5.0, partners.get(0).get("averageRating").asDouble());
+        assertEquals(1, partners.get(0).get("ratingCount").asInt());
+        assertEquals("Ben", partners.get(1).get("displayName").asText());
+        assertTrue(partners.get(1).get("averageRating").isNull());
+        assertEquals(0, partners.get(1).get("ratingCount").asInt());
+        assertFalse(partners.toString().contains(privateNote));
+        String admin = login("admin");
+        for (String path : new String[]{"/api/admin/invitations", "/api/admin/audit-log"}) {
+            assertFalse(body(get(admin, path).andExpect(status().isOk())).toString().contains(privateNote));
+        }
+    }
+
+    @Test
     void feedbackIsRejectedBeforeTheSessionIsCompleted() throws Exception {
         String murphy = login("murphy");
         String slot = recommend(murphy, "OOD", "earliest").get("partners").get(0).get("earliestSlot").asText();
         long id = invite(murphy, "ben", "OOD", slot).get("id").asLong();
-        send(murphy, "POST", "/api/invitations/" + id + "/feedback", Map.of("text", "Too early"))
+        send(murphy, "POST", "/api/invitations/" + id + "/feedback", Map.of("text", "Too early", "rating", 5))
                 .andExpect(status().isConflict());
     }
 }

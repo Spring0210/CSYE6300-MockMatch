@@ -18,7 +18,7 @@ public record Recommendation(Long partnerId, String displayName, String timezone
                              Instant earliestSlot, int commonSlotCount, String reason,
                              List<ReceivedInvitation> receivedInvitations,
                              String bio, ExperienceLevel experienceLevel, String targetRoles,
-                             int timezoneGapMinutes) {
+                             int timezoneGapMinutes, Double averageRating, long ratingCount) {
     public record ReceivedInvitation(Instant start, Long invitationId) {
     }
 }

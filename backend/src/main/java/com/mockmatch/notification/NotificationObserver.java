@@ -33,7 +33,7 @@ public class NotificationObserver implements InvitationObserver {
         return switch (e.type()) {
             case CREATED -> List.of(e.receiverId());
             case ACCEPTED, DECLINED -> List.of(e.senderId());
-            case EXPIRED, COMPLETED -> List.of(e.senderId(), e.receiverId());
+            case EXPIRED, COMPLETED, REMINDER -> List.of(e.senderId(), e.receiverId());
             case CANCELLED -> e.bySystem() ? List.of(e.senderId(), e.receiverId())
                     : List.of(e.otherParticipant(e.actorId()));
             case MEETING_LINK_CHANGED, FEEDBACK_LEFT -> List.of(e.otherParticipant(e.actorId()));
@@ -54,6 +54,7 @@ public class NotificationObserver implements InvitationObserver {
                         : actor + " cancelled your session";
             case EXPIRED -> "Your invitation with " + other + " expired without a response";
             case COMPLETED -> "Your session with " + other + " is complete. Leave feedback";
+            case REMINDER -> "Your " + e.topic().label() + " session with " + other + " starts within the hour";
             case MEETING_LINK_CHANGED -> actor + " updated the meeting link";
             case FEEDBACK_LEFT -> actor + " left feedback on your session";
         };

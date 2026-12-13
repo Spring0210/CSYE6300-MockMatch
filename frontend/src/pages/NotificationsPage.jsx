@@ -17,6 +17,7 @@ const ICON = {
   COMPLETED: 'star',
   MEETING_LINK_CHANGED: 'link',
   FEEDBACK_LEFT: 'message',
+  REMINDER: 'clock',
 };
 const TONE = { ACCEPTED: 'ok', COMPLETED: 'accent', DECLINED: 'danger', CANCELLED: 'danger', EXPIRED: 'muted' };
 

@@ -130,6 +130,8 @@ public class InvitationService {
             throw new ClosedInvitationException(Invitation.AVAILABILITY_REMOVED + ". This invitation was cancelled.");
         }
         inv.accept(actorId, now);
+        // Late confirmations can start before the scheduler's next tick.
+        inv.remindIfDue(now);
         events.publishAll(inv);
 
         // Other pending invitations involving either person in this slot can no longer happen.
@@ -174,12 +176,12 @@ public class InvitationService {
     }
 
     @Transactional
-    public InvitationView leaveFeedback(Long actorId, Long invitationId, String text) {
+    public InvitationView leaveFeedback(Long actorId, Long invitationId, String text, Integer rating) {
         Instant now = Instant.now(clock);
         Invitation inv = invitation(invitationId);
         inv.advanceClock(now);
         events.publishAll(inv);
-        inv.leaveFeedback(actorId, text.trim(), now);
+        inv.leaveFeedback(actorId, text.trim(), rating, now);
         events.publishAll(inv);
         return InvitationView.forViewer(inv, actorId);
     }
@@ -203,6 +205,17 @@ public class InvitationService {
         refreshTimeBasedStatuses();
         return invitations.findAllByOrderByCreatedAtDesc().stream()
                 .map(i -> InvitationView.forViewer(i, null)).toList();
+    }
+
+    /** Pick up confirmed sessions entering their final hour, including after a restart. */
+    @Scheduled(fixedDelayString = "PT1M")
+    @Transactional
+    public void sendDueReminders() {
+        Instant now = clock.instant();
+        for (Invitation inv : invitations.findDueReminders(now, now.plus(Invitation.REMINDER_LEAD_TIME))) {
+            inv.remindIfDue(now);
+            events.publishAll(inv);
+        }
     }
 
     /** PENDING past its start -> EXPIRED; CONFIRMED past its end -> COMPLETED. Also runs every minute. */

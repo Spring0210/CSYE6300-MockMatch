@@ -140,7 +140,7 @@ export default function RecommendationsPage() {
           </select>
         </label>
         {strategies.length > 0 && (
-          <div className="segmented" role="group" aria-label="Ranking strategy">
+          <div className="segmented" role="group" aria-label="Ranking strategy" style={{ flexWrap: 'wrap' }}>
             {strategies.map((s) => (
               <button key={s.key} aria-pressed={query.strategy === s.key} className={query.strategy === s.key ? 'on' : ''}
                 onClick={() => setQuery({ ...query, strategy: s.key })} title={s.description}>
@@ -192,6 +192,12 @@ export default function RecommendationsPage() {
                 <p className="reason"><Icon name="sparkles" size={14} />{p.reason}</p>
                 {p.bio && <p className="bio">{p.bio}</p>}
                 <ul className="pills">
+                  <li className="pill">
+                    <Icon name="star" size={13} />
+                    {p.ratingCount > 0
+                      ? `${p.averageRating.toFixed(1)}/5 · ${p.ratingCount} rating${p.ratingCount === 1 ? '' : 's'}`
+                      : 'No ratings yet'}
+                  </li>
                   {p.experienceLevel && <li className="pill accent"><Icon name="star" size={13} />{LEVEL_LABEL[p.experienceLevel]}</li>}
                   {p.targetRoles && <li className="pill"><Icon name="target" size={13} />{p.targetRoles}</li>}
                   <li className="pill"><Icon name="clock" size={13} />Earliest {formatRange(p.earliestSlot)}</li>

@@ -4,7 +4,8 @@ import Avatar from '../components/Avatar.jsx';
 import Notice from '../components/Notice.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { EVENT_LABEL, TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
+import { EVENT_LABEL, STATUS_LABEL, TOPIC_LABEL, formatDateTime, formatRange } from '../format.js';
+import { sessionStats } from '../sessionStats.js';
 
 // Read-only oversight view: lists all users and all invitations/sessions for admins.
 export default function AdminPage() {
@@ -21,7 +22,8 @@ export default function AdminPage() {
 
   const topics = (list) => list.map((t) => TOPIC_LABEL[t]).join(', ') || '—';
 
-  const count = (status) => invitations.filter((i) => i.status === status).length;
+  const { byTopic, overall } = sessionStats(invitations);
+  const statuses = Object.keys(STATUS_LABEL);
 
   return (
     <div className="page wide">
@@ -30,9 +32,38 @@ export default function AdminPage() {
       <div className="stat-grid">
         <div className="card stat"><div className="stat-label">Users</div><div className="stat-value">{users.length}</div></div>
         <div className="card stat"><div className="stat-label">Invitations</div><div className="stat-value">{invitations.length}</div></div>
-        <div className="card stat"><div className="stat-label">Confirmed</div><div className="stat-value">{count('CONFIRMED')}</div></div>
-        <div className="card stat"><div className="stat-label">Completed</div><div className="stat-value">{count('COMPLETED')}</div></div>
+        <div className="card stat"><div className="stat-label">Confirmed</div><div className="stat-value">{overall.counts.CONFIRMED}</div></div>
+        <div className="card stat"><div className="stat-label">Completed</div><div className="stat-value">{overall.counts.COMPLETED}</div></div>
       </div>
+      <section className="card">
+        <h2 id="session-stats">Sessions by topic and status</h2>
+        <p className="section-desc">Each invitation counts once under its current status.</p>
+        <div className="table-wrap">
+          <table aria-labelledby="session-stats">
+            <thead>
+              <tr>
+                <th scope="col">Topic</th>
+                {statuses.map((status) => <th key={status} scope="col">{STATUS_LABEL[status]}</th>)}
+                <th scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(byTopic).map(([topic, row]) => (
+                <tr key={topic}>
+                  <th scope="row">{TOPIC_LABEL[topic]}</th>
+                  {statuses.map((status) => <td key={status}>{row.counts[status]}</td>)}
+                  <td><strong>{row.total}</strong></td>
+                </tr>
+              ))}
+              <tr>
+                <th scope="row">All topics</th>
+                {statuses.map((status) => <td key={status}><strong>{overall.counts[status]}</strong></td>)}
+                <td><strong>{overall.total}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
       <section className="card">
         <h2>Users</h2>
         <p className="section-desc">{users.length} accounts</p>

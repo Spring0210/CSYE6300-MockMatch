@@ -5,6 +5,8 @@ import com.mockmatch.common.ApiException;
 import com.mockmatch.invitation.Invitation;
 import com.mockmatch.invitation.InvitationRepository;
 import com.mockmatch.invitation.InvitationStatus;
+import com.mockmatch.invitation.SessionFeedbackRepository;
+import com.mockmatch.invitation.SessionFeedbackRepository.RatingSummary;
 import com.mockmatch.matching.eligibility.MatchContext;
 import com.mockmatch.matching.eligibility.PartnerEligibility;
 import com.mockmatch.matching.strategy.RankingStrategy;
@@ -31,6 +33,7 @@ public class MatchingService {
     private final UserRepository users;
     private final AvailabilityRepository slots;
     private final InvitationRepository invitations;
+    private final SessionFeedbackRepository feedback;
     private final PartnerEligibility eligibility;
     private final UserBlockRepository blocks;
     private final Map<String, RankingStrategy> strategies = new LinkedHashMap<>();
@@ -38,11 +41,12 @@ public class MatchingService {
 
     public MatchingService(UserRepository users, AvailabilityRepository slots, InvitationRepository invitations,
                            PartnerEligibility eligibility, UserBlockRepository blocks,
-                           List<RankingStrategy> strategyBeans, Clock clock) {
+                           SessionFeedbackRepository feedback, List<RankingStrategy> strategyBeans, Clock clock) {
         this.users = users;
         this.blocks = blocks;
         this.slots = slots;
         this.invitations = invitations;
+        this.feedback = feedback;
         this.eligibility = eligibility;
         this.clock = clock;
         strategyBeans.forEach(s -> strategies.put(s.key(), s));
@@ -114,6 +118,8 @@ public class MatchingService {
         }
 
         Set<Long> blocked = blocks.partnerIdsBlockedWith(requesterId);
+        Map<Long, RatingSummary> ratings = new HashMap<>();
+        feedback.ratingsByRecipient().forEach(r -> ratings.put(r.getRecipientId(), r));
         List<Recommendation> result = new ArrayList<>();
         for (User candidate : everyone) {
             MatchContext ctx = new MatchContext(me, candidate, wanted, schedule, blocked);
@@ -133,11 +139,13 @@ public class MatchingService {
                     incoming.add(new Recommendation.ReceivedInvitation(start, receivedId));
                 }
             }
+            RatingSummary rating = ratings.get(candidate.getId());
             result.add(new Recommendation(candidate.getId(), candidate.getDisplayName(), candidate.getTimezone(),
                     candidate.getCanCoach(), candidate.getWantsToPractice(), common, invited,
                     common.get(0), common.size(), reason(ctx), incoming,
                     candidate.getBio(), candidate.getExperienceLevel(), candidate.getTargetRoles(),
-                    timezoneGapMinutes(me, candidate, common.get(0))));
+                    timezoneGapMinutes(me, candidate, common.get(0)),
+                    rating == null ? null : rating.getAverageRating(), rating == null ? 0 : rating.getRatingCount()));
         }
         result.sort(strategy.comparator());
 
